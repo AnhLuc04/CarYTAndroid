@@ -1,0 +1,111 @@
+package vn.thf.carytandroid
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Lưu danh sách APP/TRANG WEB (không chỉ YouTube nữa), dùng chung giữa
+ * màn hình điện thoại (MainActivity) và màn hình xe (CarVideoActivity)
+ * qua SharedPreferences. Giống cách CarBridge cho chọn app tuỳ ý để đưa
+ * lên CarPlay — ở đây là chọn trang web tuỳ ý để đưa lên Android Auto.
+ */
+data class AppLinkItem(val title: String, val url: String)
+
+object VideoStore {
+
+    private const val PREFS = "caryt_prefs"
+    private const val KEY_APPS = "apps"
+    private const val KEY_CURRENT = "current_index"
+
+    private fun prefs(context: Context) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun load(context: Context): List<AppLinkItem> {
+        val raw = prefs(context).getString(KEY_APPS, null) ?: run {
+            val defaults = defaultApps()
+            save(context, defaults)
+            return defaults
+        }
+        return try {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                AppLinkItem(o.getString("title"), o.getString("url"))
+            }
+        } catch (e: Exception) {
+            defaultApps()
+        }
+    }
+
+    fun save(context: Context, items: List<AppLinkItem>) {
+        val arr = JSONArray()
+        items.forEach { item ->
+            val o = JSONObject()
+            o.put("title", item.title)
+            o.put("url", item.url)
+            arr.put(o)
+        }
+        prefs(context).edit().putString(KEY_APPS, arr.toString()).apply()
+    }
+
+    fun currentIndex(context: Context): Int =
+        prefs(context).getInt(KEY_CURRENT, 0)
+
+    fun setCurrentIndex(context: Context, index: Int) {
+        prefs(context).edit().putInt(KEY_CURRENT, index).apply()
+    }
+
+    /** Danh sách app gợi ý sẵn — bấm là thêm luôn, không cần gõ link. */
+    fun presetApps(): List<AppLinkItem> = listOf(
+        AppLinkItem("YouTube", "https://m.youtube.com"),
+        AppLinkItem("YouTube Music", "https://music.youtube.com"),
+        AppLinkItem("Google Maps", "https://maps.google.com"),
+        AppLinkItem("Zing MP3", "https://zingmp3.vn"),
+        AppLinkItem("TikTok", "https://www.tiktok.com"),
+        AppLinkItem("Facebook", "https://m.facebook.com"),
+        AppLinkItem("VnExpress", "https://vnexpress.net"),
+    )
+
+    private fun defaultApps() = listOf(presetApps()[0])
+
+    /** Chuẩn hoá chuỗi người dùng nhập: thêm https:// nếu thiếu, hoặc coi là ID video YouTube 11 ký tự. */
+    fun normalizeInput(text: String): String? {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return null
+        if (trimmed.length == 11 && !trimmed.contains("/") && !trimmed.contains(".") && !trimmed.contains(" ")) {
+            return "https://www.youtube.com/watch?v=$trimmed"
+        }
+        return if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+            trimmed
+        } else {
+            "https://$trimmed"
+        }
+    }
+
+    /** Nếu là link YouTube thường (watch?v=... hoặc youtu.be/...), trả về embed HTML tự phát để fullscreen trên xe. */
+    fun youtubeEmbedHtml(url: String): String? {
+        val uri = try { android.net.Uri.parse(url) } catch (e: Exception) { null } ?: return null
+        val host = uri.host ?: return null
+        val videoId = when {
+            host.contains("youtu.be") -> uri.lastPathSegment
+            host.contains("youtube.com") -> uri.getQueryParameter("v") ?: run {
+                val segs = uri.pathSegments
+                val i = segs.indexOf("embed").takeIf { it >= 0 } ?: segs.indexOf("shorts").takeIf { it >= 0 }
+                if (i != null && i + 1 < segs.size) segs[i + 1] else null
+            }
+            else -> null
+        } ?: return null
+
+        return """
+            <!DOCTYPE html><html><head>
+            <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+            <style>html,body{margin:0;padding:0;background:#000;height:100%;overflow:hidden}
+            iframe{position:fixed;top:0;left:0;width:100%;height:100%;border:0}</style>
+            </head><body>
+            <iframe src="https://www.youtube-nocookie.com/embed/$videoId?autoplay=1&playsinline=1&controls=1&rel=0"
+                allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
+            </body></html>
+        """.trimIndent()
+    }
+}
