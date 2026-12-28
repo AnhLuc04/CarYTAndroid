@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Khai báo loại app Android Auto là "video" — loại app duy nhất được phép
+    hiện một Activity (giao diện) tự do lên màn hình xe, thay vì bị ép dùng
+    khung giao diện có sẵn (danh sách, lưới...) như loại "media"/"messaging".
+
+    Google KHÔNG duyệt loại "video" lên Play Store (vì chính sách chống xao
+    nhãng khi lái xe), nhưng khi người dùng tự bật "Unknown sources" trong
+    phần cài đặt dành cho nhà phát triển của Android Auto, hệ điều hành vẫn
+    cho phép chạy bình thường — đây là cách các app nguồn mở như AAMirror,
+    CarStream vẫn dùng, không phải lỗ hổng, chỉ là chính sách Play Store
+    không áp dụng cho app cài ngoài Play Store.
+-->
+<automotiveApp>
+    <uses name="video" />
+</automotiveApp>
