@@ -1,9 +1,26 @@
-# CarYT Android 0.3
+# CarYT Android 0.5
 
 App Android Auto tự code — **chọn bất kỳ app/trang web nào** để đưa lên
 màn hình xe khi đỗ (YouTube, Google Maps, TikTok, Facebook, Zing MP3,
 VnExpress, hoặc dán link bất kỳ), giống cách CarBridge cho chọn app tuỳ ý
 để đưa lên CarPlay.
+
+## Tính năng mới trong 0.5
+
+- **Tự mở trình chiếu khi kết nối Bluetooth xe**: trong app bấm "🔵 Chọn
+  Bluetooth xe" → chọn đúng Bluetooth của xe trong danh sách đã ghép đôi.
+  Lần sau lên xe, điện thoại tự kết nối Bluetooth là app **tự mở trình
+  chiếu toàn màn hình** luôn, không cần bấm tay — giống cách Android Auto
+  không dây dùng Bluetooth để tự bật kết nối hiển thị.
+  **Bắt buộc** phải bấm thêm "⚠️ Cấp quyền hiển thị trên ứng dụng khác" và
+  bật quyền đó thì tính năng tự mở này mới chạy (Android mặc định chặn app
+  tự mở màn hình từ nền nếu không có quyền này).
+  Lưu ý: Bluetooth chỉ dùng để NHẬN BIẾT đã lên xe (không truyền được hình
+  ảnh vì quá chậm) — hình ảnh vẫn hiện trên màn hình điện thoại, muốn lên
+  màn hình xe thật thì vẫn cần chiếu không dây (Miracast/Smart View), cáp
+  HDMI, hoặc gắn điện thoại làm màn hình phụ như mục "Trình chiếu toàn màn
+  hình" bên dưới. Âm thanh thì tự phát qua loa xe nếu xe đã ghép đôi
+  Bluetooth nghe nhạc (Android tự định tuyến, không cần làm gì thêm).
 
 ## Tính năng mới trong 0.3
 
