@@ -17,6 +17,8 @@ object VideoStore {
     private const val PREFS = "caryt_prefs"
     private const val KEY_APPS = "apps"
     private const val KEY_CURRENT = "current_index"
+    private const val KEY_CURRENT2 = "current_index2"
+    private const val KEY_SPLIT = "split_mode"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -54,6 +56,22 @@ object VideoStore {
 
     fun setCurrentIndex(context: Context, index: Int) {
         prefs(context).edit().putInt(KEY_CURRENT, index).apply()
+    }
+
+    /** App thứ 2, chỉ dùng khi bật chia đôi màn hình (khung bên phải). */
+    fun currentIndex2(context: Context): Int =
+        prefs(context).getInt(KEY_CURRENT2, 0)
+
+    fun setCurrentIndex2(context: Context, index: Int) {
+        prefs(context).edit().putInt(KEY_CURRENT2, index).apply()
+    }
+
+    /** Bật/tắt chia đôi màn hình xe (xem 2 app cùng lúc, trái/phải). */
+    fun isSplitMode(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_SPLIT, false)
+
+    fun setSplitMode(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SPLIT, enabled).apply()
     }
 
     /** Danh sách app gợi ý sẵn — bấm là thêm luôn, không cần gõ link. */

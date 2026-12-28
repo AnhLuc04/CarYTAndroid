@@ -4,6 +4,7 @@ import android.app.AlertDialog
 import android.os.Bundle
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ListView
 import android.widget.TextView
@@ -16,6 +17,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var statusLabel: TextView
     private lateinit var linkInput: EditText
     private lateinit var videoList: ListView
+    private lateinit var splitCheckBox: CheckBox
     private var apps: List<AppLinkItem> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,13 +27,20 @@ class MainActivity : AppCompatActivity() {
         statusLabel = findViewById(R.id.statusLabel)
         linkInput = findViewById(R.id.linkInput)
         videoList = findViewById(R.id.videoList)
+        splitCheckBox = findViewById(R.id.splitCheckBox)
 
         findViewById<Button>(R.id.addButton).setOnClickListener { addCustomLink() }
         findViewById<Button>(R.id.presetButton).setOnClickListener { showPresetPicker() }
+        findViewById<Button>(R.id.splitRightButton).setOnClickListener { showRightPicker() }
+
+        splitCheckBox.setOnCheckedChangeListener { _, checked ->
+            VideoStore.setSplitMode(this, checked)
+            reload()
+        }
 
         videoList.setOnItemClickListener { _, _, position, _ ->
             VideoStore.setCurrentIndex(this, position)
-            Toast.makeText(this, "Đã chọn: ${apps[position].title}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Khung trái: ${apps[position].title}", Toast.LENGTH_SHORT).show()
             reload()
         }
 
@@ -44,8 +53,24 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Chọn app hiện ở khung phải, chỉ dùng khi đã bật chia đôi màn hình. */
+    private fun showRightPicker() {
+        if (apps.isEmpty()) return
+        val names = apps.map { it.title }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Chọn app cho khung phải")
+            .setItems(names) { _, which ->
+                VideoStore.setCurrentIndex2(this, which)
+                Toast.makeText(this, "Khung phải: ${apps[which].title}", Toast.LENGTH_SHORT).show()
+                reload()
+            }
+            .setNegativeButton("Huỷ", null)
+            .show()
+    }
+
     override fun onResume() {
         super.onResume()
+        splitCheckBox.isChecked = VideoStore.isSplitMode(this)
         reload()
     }
 
@@ -94,8 +119,15 @@ class MainActivity : AppCompatActivity() {
     private fun reload() {
         apps = VideoStore.load(this)
         val current = VideoStore.currentIndex(this)
+        val split = VideoStore.isSplitMode(this)
+        val current2 = if (split) VideoStore.currentIndex2(this) else -1
         val labels = apps.mapIndexed { i, v ->
-            if (i == current) "✓ ${v.title}" else v.title
+            when {
+                i == current && i == current2 -> "✓trái+phải ${v.title}"
+                i == current -> if (split) "✓trái ${v.title}" else "✓ ${v.title}"
+                i == current2 -> "✓phải ${v.title}"
+                else -> v.title
+            }
         }
         videoList.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, labels)
     }
