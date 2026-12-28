@@ -92,6 +92,7 @@ object VideoStore {
         AppLinkItem("TikTok", "https://www.tiktok.com"),
         AppLinkItem("Facebook", "https://m.facebook.com"),
         AppLinkItem("VnExpress", "https://vnexpress.net"),
+        AppLinkItem("Giải trí (Sảnh game)", "https://thfgroup.ddns.net/game"),
     )
 
     private fun defaultApps() = listOf(presetApps()[0])
