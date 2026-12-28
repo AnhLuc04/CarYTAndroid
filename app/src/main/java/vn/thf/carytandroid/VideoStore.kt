@@ -19,6 +19,7 @@ object VideoStore {
     private const val KEY_CURRENT = "current_index"
     private const val KEY_CURRENT2 = "current_index2"
     private const val KEY_SPLIT = "split_mode"
+    private const val KEY_BT_DEVICE = "bt_device_name"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -72,6 +73,14 @@ object VideoStore {
 
     fun setSplitMode(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_SPLIT, enabled).apply()
+    }
+
+    /** Tên thiết bị Bluetooth của xe — khi điện thoại kết nối đúng tên này sẽ tự mở trình chiếu. */
+    fun carBluetoothName(context: Context): String? =
+        prefs(context).getString(KEY_BT_DEVICE, null)
+
+    fun setCarBluetoothName(context: Context, name: String?) {
+        prefs(context).edit().putString(KEY_BT_DEVICE, name).apply()
     }
 
     /** Danh sách app gợi ý sẵn — bấm là thêm luôn, không cần gõ link. */

@@ -1,9 +1,13 @@
 package vn.thf.carytandroid
 
 import android.app.AlertDialog
+import android.bluetooth.BluetoothManager
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.CheckBox
@@ -12,6 +16,8 @@ import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -23,6 +29,7 @@ class MainActivity : AppCompatActivity() {
             "https://github.com/AnhLuc04/CarYTAndroid/releases/latest/download/CarYT.apk"
         private const val VERSION_URL =
             "https://github.com/AnhLuc04/CarYTAndroid/releases/latest/download/version.txt"
+        private const val REQUEST_BT_CONNECT = 1001
     }
 
     private lateinit var statusLabel: TextView
@@ -46,6 +53,8 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.projectButton).setOnClickListener {
             startActivity(Intent(this, CarVideoActivity::class.java))
         }
+        findViewById<Button>(R.id.bluetoothButton).setOnClickListener { pickCarBluetoothDevice() }
+        findViewById<Button>(R.id.overlayPermissionButton).setOnClickListener { requestOverlayPermission() }
 
         splitCheckBox.setOnCheckedChangeListener { _, checked ->
             VideoStore.setSplitMode(this, checked)
@@ -124,6 +133,88 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         splitCheckBox.isChecked = VideoStore.isSplitMode(this)
         reload()
+    }
+
+    /**
+     * Chọn Bluetooth của xe trong danh sách đã ghép đôi. Khi điện thoại kết
+     * nối lại đúng thiết bị này (ví dụ lên xe, xe tự bật Bluetooth), app sẽ
+     * TỰ ĐỘNG mở trình chiếu toàn màn hình — không cần bấm tay.
+     */
+    private fun pickCarBluetoothDevice() {
+        if (Build.VERSION.SDK_INT >= 31 &&
+            ActivityCompat.checkSelfPermission(this, android.Manifest.permission.BLUETOOTH_CONNECT)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            ActivityCompat.requestPermissions(
+                this, arrayOf(android.Manifest.permission.BLUETOOTH_CONNECT), REQUEST_BT_CONNECT
+            )
+            return
+        }
+
+        val adapter = (getSystemService(BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
+        if (adapter == null) {
+            Toast.makeText(this, "Điện thoại không hỗ trợ Bluetooth.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val bonded = try {
+            adapter.bondedDevices
+        } catch (e: SecurityException) {
+            null
+        }
+        if (bonded.isNullOrEmpty()) {
+            Toast.makeText(
+                this,
+                "Chưa ghép đôi Bluetooth với xe. Vào Cài đặt > Bluetooth ghép đôi với xe trước đã.",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
+        val names = bonded.map { it.name ?: it.address }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Chọn Bluetooth của xe")
+            .setItems(names) { _, which ->
+                VideoStore.setCarBluetoothName(this, names[which])
+                Toast.makeText(
+                    this,
+                    "Đã chọn \"${names[which]}\". Lần sau lên xe, kết nối Bluetooth xong app sẽ tự mở trình chiếu.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+            .setNegativeButton("Huỷ", null)
+            .show()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_BT_CONNECT &&
+            grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+        ) {
+            pickCarBluetoothDevice()
+        }
+    }
+
+    /**
+     * Mở màn hình cấp quyền "Hiển thị trên ứng dụng khác". Bắt buộc phải
+     * cấp quyền này thì tính năng tự mở trình chiếu khi kết nối Bluetooth
+     * mới chạy được (Android chặn app tự mở màn hình từ nền nếu không có
+     * quyền này).
+     */
+    private fun requestOverlayPermission() {
+        if (Settings.canDrawOverlays(this)) {
+            Toast.makeText(this, "Đã có quyền rồi — tự mở khi kết nối Bluetooth sẽ hoạt động.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val intent = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:$packageName")
+        )
+        startActivity(intent)
     }
 
     private fun showPresetPicker() {
