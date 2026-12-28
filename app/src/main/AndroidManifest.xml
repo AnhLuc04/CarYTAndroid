@@ -8,6 +8,13 @@
     <!-- Cho phép tự mở trình chiếu từ nền khi vừa kết nối Bluetooth với xe -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
+    <!-- Chiếu màn hình qua Wi-Fi: bắt màn hình (MediaProjection) + service nền -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:allowBackup="true"
         android:label="CarYT"
@@ -65,6 +72,12 @@
                 <category android:name="android.intent.category.CAR_DASH" />
             </intent-filter>
         </activity>
+
+        <!-- Service nền bắt + phát luồng màn hình qua Wi-Fi (xem bài AndroidManifest) -->
+        <service
+            android:name=".ScreenCastService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
 
     </application>
 </manifest>
