@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+        android:allowBackup="true"
+        android:label="CarYT"
+        android:icon="@drawable/ic_launcher"
+        android:theme="@style/Theme.CarYT">
+
+        <!-- Khai báo đây là app Android Auto loại "video" -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
+        <!-- Màn hình trên điện thoại: thêm/sửa danh sách video -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="CarYT">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+            Activity hiện lên MÀN HÌNH XE. Bắt buộc:
+            - exported=true để Android Auto gọi được
+            - android:label dùng để hiện tên app trên màn hình xe
+            - meta-data distractionOptimized=true: xác nhận app tự chịu
+              trách nhiệm về an toàn khi lái xe (bắt buộc với loại "video")
+        -->
+        <activity
+            android:name=".CarVideoActivity"
+            android:exported="true"
+            android:label="CarYT"
+            android:launchMode="singleTask"
+            android:screenOrientation="landscape"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <meta-data
+                android:name="distractionOptimized"
+                android:value="true" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.CAR_DASH" />
+            </intent-filter>
+        </activity>
+
+    </application>
+</manifest>
