@@ -1,0 +1,96 @@
+# CarYT Android 0.2
+
+App Android Auto tự code — **chọn bất kỳ app/trang web nào** để đưa lên
+màn hình xe khi đỗ (YouTube, Google Maps, TikTok, Facebook, Zing MP3,
+VnExpress, hoặc dán link bất kỳ), giống cách CarBridge cho chọn app tuỳ ý
+để đưa lên CarPlay.
+
+## Đã kiểm tra, chưa kiểm tra
+
+- ✅ Cú pháp Kotlin, XML, Gradle — đã chạy kiểm tra tự động, "ALL OK".
+- ❌ CHƯA build bằng Android Studio thật, CHƯA cài lên điện thoại Android
+  thật, CHƯA cắm thử vào xe Limo Green. Mình không có máy Android + xe thật
+  để test bước cuối.
+- ⚠️ Phần quan trọng nhất — khai báo app loại `"video"` trong
+  `automotive_app_desc.xml` để được hiện Activity tự do (WebView) lên màn
+  hình xe thay vì bị ép dùng khung giao diện có sẵn — là kỹ thuật được các
+  app mã nguồn mở như AAMirror/CarStream dùng, dựa trên tài liệu chính thức
+  của Google về chế độ nhà phát triển Android Auto. Không đảm bảo mọi hãng
+  xe/đầu Android Auto đều chấp nhận loại "video" giống nhau — một số đầu xe
+  lọc chặt hơn Google cho phép. Nếu màn hình xe không hiện app, hoặc hiện
+  tên app nhưng bấm vào không có gì, báo lại để chỉnh.
+
+## Vì sao cách này không cần "bẻ khoá" gì cả
+
+Khác hẳn với iPhone/CarPlay: Android Auto có sẵn một công tắc dành cho nhà
+phát triển cho phép chạy app không cài từ Google Play — đây là tính năng
+chính thức của Google, không phải lỗ hổng, không có rủi ro mất bảo hành hay
+"gạch máy".
+
+## Chuẩn bị trên điện thoại Android
+
+1. Bật Developer Mode trên máy: Cài đặt → Giới thiệu điện thoại → bấm vào
+   "Số bản dựng" (Build number) 7 lần.
+2. Cài app **Android Auto** từ Google Play (nếu máy chưa có sẵn).
+3. Mở Android Auto → Cài đặt → (hoặc Ứng dụng → Android Auto → Cài đặt bổ
+   sung trong ứng dụng) → bấm vào mục "Phiên bản và quyền" (Version and
+   permission info) 10 lần để mở Developer settings.
+4. Vào menu 3 chấm góc trên phải → Developer settings → bật **Unknown
+   sources**.
+
+## Build APK — không cần cài gì, làm được trên trình duyệt
+
+Project đã có sẵn Gradle Wrapper và GitHub Actions
+(`.github/workflows/build.yml`), build ra file `app-debug.apk` **đã tự ký
+sẵn, cài được ngay**, không cần bước ký thủ công nào thêm.
+
+**Cách 1 — hoàn toàn trên điện thoại/trình duyệt, không cần máy tính:**
+
+1. Vào github.com, đăng ký/đăng nhập tài khoản (miễn phí).
+2. Bấm "+" góc trên phải → "New repository" → đặt tên bất kỳ (vd
+   `CarYTAndroid`) → Create repository.
+3. Trong repo vừa tạo, bấm "Add file" → "Upload files".
+4. Giải nén file zip này ra, kéo thả **toàn bộ nội dung bên trong thư mục
+   CarYTAndroid** (không phải kéo cả thư mục CarYTAndroid, mà kéo các file
+   `app/`, `gradle/`, `build.gradle`... nằm bên trong nó) vào ô upload của
+   GitHub → Commit changes.
+5. Vào tab "Actions" ở repo → nếu thấy thông báo bật Actions thì bấm "I
+   understand my workflows, go ahead and enable them".
+6. Bấm vào workflow "Build CarYT APK" ở cột trái → "Run workflow" → "Run
+   workflow" (nút xanh) → chờ khoảng 2-3 phút.
+7. Khi thấy dấu ✓ xanh, bấm vào lần chạy đó → kéo xuống mục "Artifacts" →
+   tải về `CarYT-debug-apk` (là 1 file .zip chứa file .apk bên trong).
+
+**Cách 2 — nếu có máy tính cài Android Studio:** mở thư mục này bằng
+Android Studio → Build > Build Bundle(s)/APK(s) > Build APK(s), lấy file ở
+`app/build/outputs/apk/debug/app-debug.apk`.
+
+## Cài lên điện thoại
+
+1. Tải file `.zip` từ GitHub Actions về điện thoại (nếu làm toàn bộ bằng
+   điện thoại thì file tải về nằm sẵn trong app "Tệp"/"Files" hoặc mục
+   "Download" của trình duyệt).
+2. Mở file .zip đó bằng app Files có sẵn trên Android (hoặc tải app "ZArchiver"
+   miễn phí nếu máy chưa giải nén được) → giải nén ra được file `app-debug.apk`.
+3. Chạm vào file `app-debug.apk` để mở, cho phép "Cài đặt ứng dụng không
+   xác định" khi được hỏi (Android sẽ tự dẫn tới đúng mục cài đặt cần bật)
+   → Cài đặt.
+3. Mở app CarYT → bấm "+ Thêm app có sẵn" để chọn nhanh YouTube, Google
+   Maps, TikTok, Facebook... hoặc dán link bất kỳ vào ô phía trên → Thêm.
+   Chạm vào 1 app trong danh sách để chọn app đó hiện trên xe (dấu ✓).
+4. Cắm điện thoại vào xe (cổng Android Auto, dây hoặc không dây tuỳ xe hỗ
+   trợ) → tìm icon CarYT trên màn hình xe, bấm vào.
+5. Muốn đổi sang app khác đang chạy trên xe: quay lại màn hình điện thoại,
+   chạm chọn app khác trong danh sách, rồi chạm 2 lần vào màn hình xe (hoặc
+   mở lại CarYT trên xe) để tải lại.
+
+## Cấu trúc code
+
+- `MainActivity.kt` — giao diện trên điện thoại: thêm app có sẵn, dán link
+  tuỳ ý, chọn/xoá app.
+- `CarVideoActivity.kt` — Activity hiện lên MÀN HÌNH XE, tải app/trang đang
+  chọn trong WebView (YouTube tự nhận diện để phát toàn màn hình, các
+  trang khác mở thẳng), chạm 2 lần để tải lại.
+- `VideoStore.kt` — lưu/đọc danh sách app (tên + link) bằng
+  SharedPreferences, dùng chung hai màn hình, có sẵn danh sách app gợi ý.
+- `res/xml/automotive_app_desc.xml` — khai báo loại app Android Auto.
