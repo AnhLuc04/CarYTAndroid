@@ -1,6 +1,8 @@
 package vn.thf.carytandroid
 
 import android.app.AlertDialog
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -10,9 +12,18 @@ import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import java.net.HttpURLConnection
+import java.net.URL
 
 /** Màn hình trên điện thoại: quản lý danh sách app/trang web sẽ hiện trên xe. */
 class MainActivity : AppCompatActivity() {
+
+    companion object {
+        private const val APK_URL =
+            "https://github.com/AnhLuc04/CarYTAndroid/releases/latest/download/CarYT.apk"
+        private const val VERSION_URL =
+            "https://github.com/AnhLuc04/CarYTAndroid/releases/latest/download/version.txt"
+    }
 
     private lateinit var statusLabel: TextView
     private lateinit var linkInput: EditText
@@ -32,6 +43,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.addButton).setOnClickListener { addCustomLink() }
         findViewById<Button>(R.id.presetButton).setOnClickListener { showPresetPicker() }
         findViewById<Button>(R.id.splitRightButton).setOnClickListener { showRightPicker() }
+        findViewById<Button>(R.id.projectButton).setOnClickListener {
+            startActivity(Intent(this, CarVideoActivity::class.java))
+        }
 
         splitCheckBox.setOnCheckedChangeListener { _, checked ->
             VideoStore.setSplitMode(this, checked)
@@ -51,6 +65,44 @@ class MainActivity : AppCompatActivity() {
             reload()
             true
         }
+
+        checkForUpdate()
+    }
+
+    /**
+     * Kiểm tra bản mới trên GitHub (từ xa) mỗi lần mở app. Nếu phiên bản
+     * trên release mới hơn bản đang cài, hỏi người dùng có muốn tải/cài
+     * bản mới không. Không có mạng hoặc lỗi thì bỏ qua âm thầm, không làm
+     * phiền người dùng.
+     */
+    private fun checkForUpdate() {
+        Thread {
+            try {
+                val conn = URL(VERSION_URL).openConnection() as HttpURLConnection
+                conn.connectTimeout = 5000
+                conn.readTimeout = 5000
+                val remote = conn.inputStream.bufferedReader().readText().trim()
+                conn.disconnect()
+                val local = BuildConfig.VERSION_NAME
+                if (remote.isNotEmpty() && remote != local) {
+                    runOnUiThread { showUpdateDialog(local, remote) }
+                }
+            } catch (e: Exception) {
+                // Không có mạng hoặc máy chủ lỗi — bỏ qua, thử lại lần mở sau.
+            }
+        }.start()
+    }
+
+    private fun showUpdateDialog(local: String, remote: String) {
+        if (isFinishing) return
+        AlertDialog.Builder(this)
+            .setTitle("Có bản cập nhật mới")
+            .setMessage("Đang dùng: $local\nBản mới nhất: $remote\n\nTải và cài bản mới ngay?")
+            .setPositiveButton("Cập nhật") { _, _ ->
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(APK_URL)))
+            }
+            .setNegativeButton("Để sau", null)
+            .show()
     }
 
     /** Chọn app hiện ở khung phải, chỉ dùng khi đã bật chia đôi màn hình. */

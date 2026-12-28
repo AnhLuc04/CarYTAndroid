@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.GestureDetector
 import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -16,8 +17,16 @@ import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 
 /**
- * Activity được Android Auto gọi và hiện trực tiếp lên MÀN HÌNH XE
- * (nhờ khai báo loại "video" trong automotive_app_desc.xml).
+ * Màn hình phát video/web toàn màn hình. Dùng theo 2 cách:
+ *
+ * 1) Qua Android Auto: hệ thống tự gọi Activity này lên MÀN HÌNH XE
+ *    (nhờ khai báo loại "video" trong automotive_app_desc.xml).
+ * 2) "Trình chiếu" độc lập: mở thẳng từ điện thoại (nút trên MainActivity),
+ *    dùng cho xe KHÔNG hỗ trợ Android Auto/CarPlay — chiếu màn hình điện
+ *    thoại lên xe bằng cách khác (chiếu không dây Miracast/Smart View,
+ *    cáp USB-C ra HDMI, hoặc đơn giản là gắn điện thoại lên xe làm màn
+ *    hình phụ). Khi mở kiểu này, app tự ẩn thanh trạng thái/điều hướng để
+ *    giống một màn hình xe thật.
  *
  * Phát bất kỳ app/trang web nào người dùng đã chọn — giống cách CarBridge
  * cho chọn app tuỳ ý để đưa lên CarPlay.
@@ -25,6 +34,9 @@ import androidx.appcompat.app.AppCompatActivity
  * v0.3: thêm
  *  - Nút "Đổi app" nổi ngay trên màn hình xe, không cần cầm điện thoại.
  *  - Chia đôi màn hình: xem 2 app cùng lúc (trái/phải). Giữ nút để bật/tắt.
+ * v0.4: thêm
+ *  - Chế độ trình chiếu toàn màn hình, mở trực tiếp từ điện thoại, không
+ *    cần xe hỗ trợ Android Auto/CarPlay.
  *
  * CHƯA kiểm tra trên xe thật. Nếu màn hình xe không hiện app, hoặc hiện
  * nhưng đứng hình, báo lại để chỉnh.
@@ -45,6 +57,7 @@ class CarVideoActivity : AppCompatActivity() {
             WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
             WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
         )
+        hideSystemBars()
 
         root = FrameLayout(this)
 
@@ -91,11 +104,35 @@ class CarVideoActivity : AppCompatActivity() {
         rebuildLayout()
     }
 
+    /**
+     * Ẩn thanh trạng thái + thanh điều hướng để toàn màn hình giống một
+     * màn hình xe thật. Vô hại khi chạy qua Android Auto (màn hình xe vốn
+     * không có mấy thanh này); hữu ích khi mở "trình chiếu" trực tiếp từ
+     * điện thoại (chiếu không dây / cáp HDMI ra màn hình xe không có
+     * Android Auto/CarPlay).
+     */
+    private fun hideSystemBars() {
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                or View.SYSTEM_UI_FLAG_FULLSCREEN
+                or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            )
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemBars()
+    }
+
     private fun makeWebView(): WebView = WebView(this).apply {
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
         settings.mediaPlaybackRequiresUserGesture = false
-        settings.userAgentString = settings.userAgentString + " CarYT/0.3"
+        settings.userAgentString = settings.userAgentString + " CarYT/0.4"
         webViewClient = WebViewClient()
     }
 
@@ -106,6 +143,7 @@ class CarVideoActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        hideSystemBars()
         rebuildLayout()
     }
 
