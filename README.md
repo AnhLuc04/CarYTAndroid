@@ -1,9 +1,16 @@
-# CarYT Android 0.7
+# CarYT Android 0.8
 
 App Android Auto tự code — **chọn bất kỳ app/trang web nào** để đưa lên
 màn hình xe khi đỗ (YouTube, Google Maps, TikTok, Facebook, Zing MP3,
 VnExpress, hoặc dán link bất kỳ), giống cách CarBridge cho chọn app tuỳ ý
 để đưa lên CarPlay.
+
+## Tính năng mới trong 0.8
+
+- Thêm mục chọn nhanh **"Giải trí (Sảnh game)"** trỏ tới
+  `https://thfgroup.ddns.net/game` — hub Tiến Lên/cờ vua/cờ tướng/Tài Xỉu/
+  nông trại... vào danh sách app gợi ý sẵn, bấm là thêm vào list video/app
+  trên xe, dùng y như thêm YouTube/TikTok.
 
 ## Sửa lỗi trong 0.7
 
