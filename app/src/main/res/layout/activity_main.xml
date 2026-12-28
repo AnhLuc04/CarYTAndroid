@@ -52,6 +52,13 @@
         android:layout_height="wrap_content"
         android:text="Chọn app cho khung phải" />
 
+    <Button
+        android:id="@+id/projectButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="📽 Trình chiếu toàn màn hình (xe không có Android Auto/CarPlay)" />
+
     <ListView
         android:id="@+id/videoList"
         android:layout_width="match_parent"
