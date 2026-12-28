@@ -1,9 +1,20 @@
-# CarYT Android 0.6
+# CarYT Android 0.7
 
 App Android Auto tự code — **chọn bất kỳ app/trang web nào** để đưa lên
 màn hình xe khi đỗ (YouTube, Google Maps, TikTok, Facebook, Zing MP3,
 VnExpress, hoặc dán link bất kỳ), giống cách CarBridge cho chọn app tuỳ ý
 để đưa lên CarPlay.
+
+## Sửa lỗi trong 0.7
+
+- **Nút "⋮ App" không bấm được khi ở chế độ "Trình chiếu toàn màn hình"**:
+  nút nổi trước đây nằm sát góc dưới-phải, lề chỉ vài pixel — ở nhiều máy
+  dùng điều hướng cử chỉ (vuốt để quay lại/về màn hình chính, phổ biến từ
+  Android 10 trở lên), đúng vùng đó bị hệ thống "nuốt" mất thao tác chạm
+  trước khi tới được nút, nên bấm không ăn dù video vẫn phát bình thường.
+  Đã sửa: dời nút lên góc TRÊN-phải, tăng lề và vùng chạm, đồng thời báo
+  cho Android loại trừ vùng nút ra khỏi cử chỉ hệ thống
+  (`systemGestureExclusionRects`). Cài bản mới rồi thử lại nút "⋮ App".
 
 ## Tính năng mới trong 0.6
 
