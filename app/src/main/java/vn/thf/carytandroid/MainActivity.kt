@@ -4,6 +4,7 @@ import android.app.AlertDialog
 import android.bluetooth.BluetoothManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -30,6 +31,8 @@ class MainActivity : AppCompatActivity() {
         private const val VERSION_URL =
             "https://github.com/AnhLuc04/CarYTAndroid/releases/latest/download/version.txt"
         private const val REQUEST_BT_CONNECT = 1001
+        private const val REQUEST_SCREEN_CAPTURE = 2002
+        private const val REQUEST_POST_NOTIF = 2003
     }
 
     private lateinit var statusLabel: TextView
@@ -55,6 +58,7 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<Button>(R.id.bluetoothButton).setOnClickListener { pickCarBluetoothDevice() }
         findViewById<Button>(R.id.overlayPermissionButton).setOnClickListener { requestOverlayPermission() }
+        findViewById<Button>(R.id.wirelessCastButton).setOnClickListener { toggleWirelessCast() }
 
         splitCheckBox.setOnCheckedChangeListener { _, checked ->
             VideoStore.setSplitMode(this, checked)
@@ -197,6 +201,11 @@ class MainActivity : AppCompatActivity() {
         ) {
             pickCarBluetoothDevice()
         }
+        if (requestCode == REQUEST_POST_NOTIF &&
+            grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+        ) {
+            toggleWirelessCast()
+        }
     }
 
     /**
@@ -215,6 +224,79 @@ class MainActivity : AppCompatActivity() {
             Uri.parse("package:$packageName")
         )
         startActivity(intent)
+    }
+
+    /**
+     * Bật/tắt chiếu màn hình điện thoại qua Wi-Fi (không cần Android
+     * Auto/CarPlay, không cần Miracast của hệ điều hành). Xem bằng cách
+     * mở trình duyệt trên màn hình xe (hoặc máy bất kỳ cùng Wi-Fi) vào
+     * địa chỉ IP điện thoại.
+     */
+    private fun toggleWirelessCast() {
+        if (ScreenCastService.isRunning) {
+            startService(Intent(this, ScreenCastService::class.java).setAction(ScreenCastService.ACTION_STOP))
+            Toast.makeText(this, "Đã dừng chiếu không dây.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ActivityCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            ActivityCompat.requestPermissions(
+                this, arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), REQUEST_POST_NOTIF
+            )
+            return
+        }
+
+        val mpm = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        @Suppress("DEPRECATION")
+        startActivityForResult(mpm.createScreenCaptureIntent(), REQUEST_SCREEN_CAPTURE)
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_SCREEN_CAPTURE) return
+
+        if (resultCode == RESULT_OK && data != null) {
+            val serviceIntent = Intent(this, ScreenCastService::class.java)
+            serviceIntent.putExtra(ScreenCastService.EXTRA_RESULT_CODE, resultCode)
+            serviceIntent.putExtra(ScreenCastService.EXTRA_DATA, data)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(serviceIntent)
+            } else {
+                startService(serviceIntent)
+            }
+            showCastAddress()
+        } else {
+            Toast.makeText(this, "Bạn đã từ chối cấp quyền chia sẻ màn hình.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun showCastAddress() {
+        val ip = localWifiIpAddress()
+            ?: "(không lấy được IP — kiểm tra điện thoại đã bật Wi-Fi/hotspot chưa)"
+        AlertDialog.Builder(this)
+            .setTitle("Đang chiếu không dây")
+            .setMessage(
+                "Trên màn hình xe (hoặc thiết bị bất kỳ cùng Wi-Fi với điện thoại), " +
+                    "mở trình duyệt vào địa chỉ:\n\nhttp://$ip:${ScreenCastService.PORT}\n\n" +
+                    "Phải cùng một mạng Wi-Fi (điện thoại phát hotspot, hoặc cùng Wi-Fi với xe)."
+            )
+            .setPositiveButton("Đã hiểu", null)
+            .show()
+    }
+
+    private fun localWifiIpAddress(): String? {
+        return try {
+            java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces())
+                .flatMap { java.util.Collections.list(it.inetAddresses) }
+                .firstOrNull { !it.isLoopbackAddress && it is java.net.Inet4Address }
+                ?.hostAddress
+        } catch (e: Exception) {
+            null
+        }
     }
 
     private fun showPresetPicker() {
