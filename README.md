@@ -1,9 +1,31 @@
-# CarYT Android 0.5
+# CarYT Android 0.6
 
 App Android Auto tự code — **chọn bất kỳ app/trang web nào** để đưa lên
 màn hình xe khi đỗ (YouTube, Google Maps, TikTok, Facebook, Zing MP3,
 VnExpress, hoặc dán link bất kỳ), giống cách CarBridge cho chọn app tuỳ ý
 để đưa lên CarPlay.
+
+## Tính năng mới trong 0.6
+
+- **Chiếu màn hình qua Wi-Fi (không cần Android Auto/CarPlay/Miracast)**:
+  bấm "📡 Chiếu không dây qua Wi-Fi" → cho phép chia sẻ màn hình (hộp
+  thoại hệ thống của Android) → app hiện ra địa chỉ IP, ví dụ
+  `http://192.168.1.5:8080`. Trên MÀN HÌNH XE (hoặc bất kỳ thiết bị nào —
+  máy tính, máy tính bảng), chỉ cần **mở trình duyệt** và gõ đúng địa chỉ
+  đó vào là xem được màn hình điện thoại trực tiếp, không cần cài thêm gì
+  bên xe. Bấm lại nút đó để dừng chiếu.
+  - Điều kiện: điện thoại và màn hình xe phải **cùng một mạng Wi-Fi** —
+    cách dễ nhất là bật phát Wi-Fi (hotspot) trên điện thoại rồi cho màn
+    hình xe/thiết bị kia kết nối vào đúng mạng đó.
+  - Đây là code tự viết (dùng `MediaProjection` của Android để bắt màn
+    hình, nén JPEG, phát qua HTTP dạng MJPEG) — không phải Miracast hệ
+    thống, nên hầu như trình duyệt nào cũng xem được, kể cả màn hình xe
+    đời cũ không hỗ trợ gì đặc biệt. Đổi lại độ trễ sẽ cao hơn Miracast/
+    Android Auto thật một chút (ảnh chụp theo chu kỳ, không phải video
+    nén chuẩn).
+  - **CHƯA kiểm tra trên xe thật** — đặc biệt là xem màn hình xe có trình
+    duyệt để gõ địa chỉ IP hay không. Nếu màn hình xe không có trình
+    duyệt, tính năng này sẽ không dùng được, báo lại để tìm cách khác.
 
 ## Tính năng mới trong 0.5
 
