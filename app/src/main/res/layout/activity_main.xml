@@ -39,6 +39,19 @@
         android:layout_marginTop="8dp"
         android:text="+ Thêm app có sẵn (YouTube, Maps, TikTok, Facebook...)" />
 
+    <CheckBox
+        android:id="@+id/splitCheckBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Chia đôi màn hình xe (xem 2 app cùng lúc)" />
+
+    <Button
+        android:id="@+id/splitRightButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Chọn app cho khung phải" />
+
     <ListView
         android:id="@+id/videoList"
         android:layout_width="match_parent"
@@ -52,6 +65,6 @@
         android:paddingTop="8dp"
         android:textSize="12sp"
         android:textColor="#888888"
-        android:text="Chạm vào app để chọn hiện trên xe. Giữ để xoá." />
+        android:text="Chạm vào app để chọn khung trái (hoặc khung chính). Giữ để xoá. Có thể đổi app ngay trên màn hình xe bằng nút ⋮ App (giữ nút để bật/tắt chia đôi)." />
 
 </LinearLayout>
