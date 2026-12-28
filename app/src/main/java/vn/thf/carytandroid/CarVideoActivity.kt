@@ -3,6 +3,8 @@ package vn.thf.carytandroid
 import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.graphics.Color
+import android.graphics.Rect
+import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.GestureDetector
@@ -37,6 +39,11 @@ import androidx.appcompat.app.AppCompatActivity
  * v0.4: thêm
  *  - Chế độ trình chiếu toàn màn hình, mở trực tiếp từ điện thoại, không
  *    cần xe hỗ trợ Android Auto/CarPlay.
+ * v0.7: sửa lỗi nút "⋮ App" không bấm được khi ở chế độ trình chiếu toàn
+ *  màn hình — nút nằm sát mép màn hình nên bị vùng vuốt cử chỉ hệ thống
+ *  (system gesture navigation) của một số máy nuốt mất thao tác chạm. Đã
+ *  dời nút lên góc trên, tăng lề, tăng vùng chạm, và loại trừ vùng nút ra
+ *  khỏi cử chỉ hệ thống (systemGestureExclusionRects, Android 10+).
  *
  * CHƯA kiểm tra trên xe thật. Nếu màn hình xe không hiện app, hoặc hiện
  * nhưng đứng hình, báo lại để chỉnh.
@@ -74,11 +81,18 @@ class CarVideoActivity : AppCompatActivity() {
         ))
 
         // Nút nổi: chạm = mở danh sách đổi app. Giữ = bật/tắt chia đôi màn hình.
+        // Đặt ở góc TRÊN-phải (không phải dưới) và lề rộng để tránh vùng vuốt
+        // cử chỉ hệ thống (quay lại/về màn hình chính) ở các cạnh màn hình.
+        val density = resources.displayMetrics.density
+        val marginPx = (16 * density).toInt()
+        val paddingH = (24 * density).toInt()
+        val paddingV = (16 * density).toInt()
         switchButton = Button(this).apply {
             text = "⋮ App"
-            alpha = 0.55f
+            alpha = 0.7f
             setBackgroundColor(Color.parseColor("#1A1A1A"))
             setTextColor(Color.WHITE)
+            setPadding(paddingH, paddingV, paddingH, paddingV)
             setOnClickListener { showSwitcherDialog() }
             setOnLongClickListener {
                 val newVal = !VideoStore.isSplitMode(this@CarVideoActivity)
@@ -89,8 +103,9 @@ class CarVideoActivity : AppCompatActivity() {
         }
         val btnParams = FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT
-        ).apply { gravity = Gravity.BOTTOM or Gravity.END; setMargins(0, 0, 24, 24) }
+        ).apply { gravity = Gravity.TOP or Gravity.END; setMargins(0, marginPx, marginPx, 0) }
         root.addView(switchButton, btnParams)
+        excludeSwitchButtonFromSystemGestures()
 
         setContentView(root)
 
@@ -125,14 +140,34 @@ class CarVideoActivity : AppCompatActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) hideSystemBars()
+        if (hasFocus) {
+            hideSystemBars()
+            excludeSwitchButtonFromSystemGestures()
+        }
+    }
+
+    /**
+     * Báo cho Android biết vùng nút "⋮ App" KHÔNG phải để vuốt cử chỉ hệ
+     * thống (quay lại/về màn hình chính), để chạm vào đó luôn tới được
+     * nút thay vì bị hệ thống nuốt mất — lỗi thường gặp với nút nổi nằm
+     * gần mép màn hình trên máy dùng điều hướng cử chỉ (Android 10+).
+     */
+    private fun excludeSwitchButtonFromSystemGestures() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        if (!::switchButton.isInitialized) return
+        switchButton.post {
+            if (switchButton.width > 0 && switchButton.height > 0) {
+                switchButton.systemGestureExclusionRects =
+                    listOf(Rect(0, 0, switchButton.width, switchButton.height))
+            }
+        }
     }
 
     private fun makeWebView(): WebView = WebView(this).apply {
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
         settings.mediaPlaybackRequiresUserGesture = false
-        settings.userAgentString = settings.userAgentString + " CarYT/0.4"
+        settings.userAgentString = settings.userAgentString + " CarYT/0.7"
         webViewClient = WebViewClient()
     }
 
