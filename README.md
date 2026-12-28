@@ -1,16 +1,29 @@
-# CarYT Android 0.2
+# CarYT Android 0.3
 
 App Android Auto tự code — **chọn bất kỳ app/trang web nào** để đưa lên
 màn hình xe khi đỗ (YouTube, Google Maps, TikTok, Facebook, Zing MP3,
 VnExpress, hoặc dán link bất kỳ), giống cách CarBridge cho chọn app tuỳ ý
 để đưa lên CarPlay.
 
+## Tính năng mới trong 0.3
+
+- **Chia đôi màn hình xe**: xem 2 app cùng lúc (trái/phải). Bật ở màn hình
+  điện thoại (ô "Chia đôi màn hình xe") hoặc **giữ nút "⋮ App" ngay trên
+  màn hình xe** để bật/tắt nhanh.
+- **Đổi app ngay trên màn hình xe**: chạm nút nổi "⋮ App" ở góc màn hình xe
+  để hiện danh sách app và chọn, không cần cầm điện thoại nữa. Nếu đang
+  chia đôi, nó sẽ hỏi đổi app cho khung trái hay khung phải.
+
 ## Đã kiểm tra, chưa kiểm tra
 
 - ✅ Cú pháp Kotlin, XML, Gradle — đã chạy kiểm tra tự động, "ALL OK".
-- ❌ CHƯA build bằng Android Studio thật, CHƯA cài lên điện thoại Android
-  thật, CHƯA cắm thử vào xe Limo Green. Mình không có máy Android + xe thật
-  để test bước cuối.
+- ✅ Build qua GitHub Actions ra APK cài được, đã build thành công thật
+  (không chỉ kiểm tra cú pháp).
+- ❌ Tính năng chia đôi màn hình + nút đổi app trên màn hình xe trong bản
+  0.3 **CHƯA cắm thử vào xe thật** để xem Android Auto có chấp nhận layout
+  2 khung và nút nổi (overlay) hay không — một số đầu xe có thể giới hạn
+  kích thước/loại view được phép hiện. Cài thử rồi báo lại nếu màn hình xe
+  không lên đúng như mong đợi.
 - ⚠️ Phần quan trọng nhất — khai báo app loại `"video"` trong
   `automotive_app_desc.xml` để được hiện Activity tự do (WebView) lên màn
   hình xe thay vì bị ép dùng khung giao diện có sẵn — là kỹ thuật được các
