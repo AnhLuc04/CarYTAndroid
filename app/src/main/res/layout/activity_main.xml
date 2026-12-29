@@ -27,38 +27,11 @@
         android:paddingTop="4dp"
         android:paddingBottom="4dp" />
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
-
-        <EditText
-            android:id="@+id/linkInput"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:hint="Dán link hoặc ID video YouTube" />
-
-        <Button
-            android:id="@+id/addButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Thêm" />
-    </LinearLayout>
-
     <Button
-        android:id="@+id/presetButton"
+        android:id="@+id/addMoreButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="+ Thêm từng app có sẵn (YouTube, Maps, TikTok...)" />
-
-    <Button
-        android:id="@+id/addAllPresetButton"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="+ Thêm TẤT CẢ app có sẵn cùng lúc (gồm YouTube + Sảnh game)" />
+        android:text="+ Thêm app khác" />
 
     <ListView
         android:id="@+id/videoList"

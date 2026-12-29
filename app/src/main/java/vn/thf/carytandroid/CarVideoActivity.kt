@@ -225,7 +225,7 @@ class CarVideoActivity : AppCompatActivity() {
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
         settings.mediaPlaybackRequiresUserGesture = false
-        settings.userAgentString = settings.userAgentString + " CarYT/0.12"
+        settings.userAgentString = settings.userAgentString + " CarYT/0.13"
         webViewClient = WebViewClient()
     }
 

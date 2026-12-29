@@ -35,7 +35,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private lateinit var statusLabel: TextView
-    private lateinit var linkInput: EditText
     private lateinit var videoList: ListView
     private lateinit var splitRatioButton: Button
     private lateinit var splitOrientationButton: Button
@@ -46,14 +45,11 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         statusLabel = findViewById(R.id.statusLabel)
-        linkInput = findViewById(R.id.linkInput)
         videoList = findViewById(R.id.videoList)
         splitRatioButton = findViewById(R.id.splitRatioButton)
         splitOrientationButton = findViewById(R.id.splitOrientationButton)
 
-        findViewById<Button>(R.id.addButton).setOnClickListener { addCustomLink() }
-        findViewById<Button>(R.id.presetButton).setOnClickListener { showPresetPicker() }
-        findViewById<Button>(R.id.addAllPresetButton).setOnClickListener { addAllPresets() }
+        findViewById<Button>(R.id.addMoreButton).setOnClickListener { showAddMoreDialog() }
         findViewById<Button>(R.id.splitRightButton).setOnClickListener { showRightPicker() }
         splitRatioButton.setOnClickListener { showSplitRatioPicker() }
         splitOrientationButton.setOnClickListener {
@@ -321,37 +317,29 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showPresetPicker() {
+    /**
+     * v0.13: gộp "chọn app có sẵn" + "thêm tất cả" + "dán link tuỳ chỉnh"
+     * thành 1 nút "+ Thêm app khác" duy nhất cho đỡ rối màn hình — vì danh
+     * sách mặc định giờ đã có sẵn TẤT CẢ app gợi ý rồi, nút này chỉ cần
+     * dùng khi muốn thêm app KHÔNG có trong danh sách mặc định.
+     */
+    private fun showAddMoreDialog() {
         val presets = VideoStore.presetApps()
-        val names = presets.map { it.title }.toTypedArray()
+        val existingUrls = apps.map { it.url }.toSet()
+        val missingPresets = presets.filter { it.url !in existingUrls }
+        val items = missingPresets.map { it.title } + "✏️ Dán link / trang web khác..."
         AlertDialog.Builder(this)
-            .setTitle("Chọn app để thêm")
-            .setItems(names) { _, which ->
-                val chosen = presets[which]
-                if (apps.any { it.url == chosen.url }) {
-                    Toast.makeText(this, "Đã có trong danh sách rồi.", Toast.LENGTH_SHORT).show()
-                    return@setItems
+            .setTitle("Thêm app")
+            .setItems(items.toTypedArray()) { _, which ->
+                if (which < missingPresets.size) {
+                    VideoStore.save(this, apps + missingPresets[which])
+                    reload()
+                } else {
+                    addCustomLink()
                 }
-                val updated = apps + chosen
-                VideoStore.save(this, updated)
-                reload()
             }
             .setNegativeButton("Huỷ", null)
             .show()
-    }
-
-    /** Thêm toàn bộ app gợi ý (YouTube, Maps, Sảnh game...) cùng lúc, bỏ qua cái nào đã có sẵn. */
-    private fun addAllPresets() {
-        val presets = VideoStore.presetApps()
-        val existingUrls = apps.map { it.url }.toSet()
-        val toAdd = presets.filter { it.url !in existingUrls }
-        if (toAdd.isEmpty()) {
-            Toast.makeText(this, "Đã có đủ tất cả app gợi ý rồi.", Toast.LENGTH_SHORT).show()
-            return
-        }
-        VideoStore.save(this, apps + toAdd)
-        reload()
-        Toast.makeText(this, "Đã thêm ${toAdd.size} app: ${toAdd.joinToString(", ") { it.title }}", Toast.LENGTH_LONG).show()
     }
 
     /**
@@ -394,23 +382,29 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun addCustomLink() {
-        val input = linkInput.text.toString()
-        val url = VideoStore.normalizeInput(input)
-        if (url == null) {
-            Toast.makeText(this, "Dán link hoặc ID video hợp lệ.", Toast.LENGTH_LONG).show()
-            return
-        }
-        val nameField = EditText(this)
-        nameField.hint = "Tên hiển thị (tuỳ chọn)"
+        val linkField = EditText(this)
+        linkField.hint = "Dán link hoặc ID video YouTube"
         AlertDialog.Builder(this)
-            .setTitle("Thêm vào danh sách")
-            .setView(nameField)
-            .setPositiveButton("Lưu") { _, _ ->
-                val name = nameField.text.toString().ifBlank { url }
-                val updated = apps + AppLinkItem(name, url)
-                VideoStore.save(this, updated)
-                linkInput.setText("")
-                reload()
+            .setTitle("Dán link / trang web")
+            .setView(linkField)
+            .setPositiveButton("Tiếp tục") { _, _ ->
+                val url = VideoStore.normalizeInput(linkField.text.toString())
+                if (url == null) {
+                    Toast.makeText(this, "Dán link hoặc ID video hợp lệ.", Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                val nameField = EditText(this)
+                nameField.hint = "Tên hiển thị (tuỳ chọn)"
+                AlertDialog.Builder(this)
+                    .setTitle("Thêm vào danh sách")
+                    .setView(nameField)
+                    .setPositiveButton("Lưu") { _, _ ->
+                        val name = nameField.text.toString().ifBlank { url }
+                        VideoStore.save(this, apps + AppLinkItem(name, url))
+                        reload()
+                    }
+                    .setNegativeButton("Huỷ", null)
+                    .show()
             }
             .setNegativeButton("Huỷ", null)
             .show()

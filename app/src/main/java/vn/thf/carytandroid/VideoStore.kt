@@ -133,7 +133,9 @@ object VideoStore {
         AppLinkItem("Giải trí (Sảnh game)", "https://thfgroup.ddns.net/game"),
     )
 
-    private fun defaultApps() = listOf(presetApps()[0])
+    // v0.13: mặc định có sẵn TẤT CẢ app gợi ý luôn (trước đây chỉ có YouTube),
+    // theo yêu cầu bớt phải tự thêm tay — người dùng vẫn xoá bớt được nếu không cần.
+    private fun defaultApps() = presetApps()
 
     /** Chuẩn hoá chuỗi người dùng nhập: thêm https:// nếu thiếu, hoặc coi là ID video YouTube 11 ký tự. */
     fun normalizeInput(text: String): String? {
