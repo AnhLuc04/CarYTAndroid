@@ -48,6 +48,7 @@ class MainActivity : AppCompatActivity() {
         splitOrientationButton = findViewById(R.id.splitOrientationButton)
 
         findViewById<Button>(R.id.addMoreButton).setOnClickListener { showAddMoreDialog() }
+        findViewById<Button>(R.id.newPipeButton).setOnClickListener { launchNewPipe() }
         findViewById<Button>(R.id.splitRightButton).setOnClickListener { showRightPicker() }
         splitRatioButton.setOnClickListener { showSplitRatioPicker() }
         splitOrientationButton.setOnClickListener {
@@ -370,6 +371,31 @@ class MainActivity : AppCompatActivity() {
      * Open Headunit, không có cách nào CarYT truyền sẵn lựa chọn đó vào
      * (Open Headunit không công bố tham số/intent-extra nào cho việc này).
      */
+    /**
+     * v0.16: mở app NewPipe (client YouTube mã nguồn mở, không quảng cáo,
+     * phát được nền) nếu máy đã cài — thay cho xem YouTube qua WebView.
+     * CarYT KHÔNG nhúng code NewPipe vào bên trong (đó là cả 1 app lớn
+     * riêng), chỉ mở app đó lên nếu có sẵn trên máy — giống Limo gộp
+     * NewPipe vào, nhưng ở đây là gọi app rời thay vì gộp mã nguồn.
+     */
+    private fun launchNewPipe() {
+        val pkg = "org.schabi.newpipe"
+        val launchIntent = packageManager.getLaunchIntentForPackage(pkg)
+        if (launchIntent != null) {
+            startActivity(launchIntent)
+        } else {
+            AlertDialog.Builder(this)
+                .setTitle("Chưa cài NewPipe")
+                .setMessage(
+                    "Máy chưa cài NewPipe. Đây là app mã nguồn mở, xem YouTube không quảng cáo — " +
+                        "không có trên Google Play (Google không cho phép), phải tải từ trang chính thức " +
+                        "newpipe.net hoặc kho F-Droid rồi tự cài."
+                )
+                .setPositiveButton("Đã hiểu", null)
+                .show()
+        }
+    }
+
     private fun launchOpenHeadunit(preferredActivity: String? = null) {
         val pkg = "com.andrerinas.headunitrevived"
         if (preferredActivity != null) {
