@@ -52,7 +52,9 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.addButton).setOnClickListener { addCustomLink() }
         findViewById<Button>(R.id.presetButton).setOnClickListener { showPresetPicker() }
+        findViewById<Button>(R.id.addAllPresetButton).setOnClickListener { addAllPresets() }
         findViewById<Button>(R.id.splitRightButton).setOnClickListener { showRightPicker() }
+        findViewById<Button>(R.id.connectionButton).setOnClickListener { showConnectionPicker() }
         findViewById<Button>(R.id.projectButton).setOnClickListener {
             startActivity(Intent(this, CarVideoActivity::class.java))
         }
@@ -313,6 +315,41 @@ class MainActivity : AppCompatActivity() {
                 val updated = apps + chosen
                 VideoStore.save(this, updated)
                 reload()
+            }
+            .setNegativeButton("Huỷ", null)
+            .show()
+    }
+
+    /** Thêm toàn bộ app gợi ý (YouTube, Maps, Sảnh game...) cùng lúc, bỏ qua cái nào đã có sẵn. */
+    private fun addAllPresets() {
+        val presets = VideoStore.presetApps()
+        val existingUrls = apps.map { it.url }.toSet()
+        val toAdd = presets.filter { it.url !in existingUrls }
+        if (toAdd.isEmpty()) {
+            Toast.makeText(this, "Đã có đủ tất cả app gợi ý rồi.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        VideoStore.save(this, apps + toAdd)
+        reload()
+        Toast.makeText(this, "Đã thêm ${toAdd.size} app: ${toAdd.joinToString(", ") { it.title }}", Toast.LENGTH_LONG).show()
+    }
+
+    /**
+     * Chọn cách đưa app lên màn hình xe. Android Auto/Apple CarPlay thật
+     * (nếu xe hỗ trợ) do hệ điều hành xử lý — app chỉ cần cắm dây/kết nối
+     * là tự hiện, không cần chọn gì thêm ở đây. Hai lựa chọn dưới đây dành
+     * cho xe KHÔNG có Android Auto/CarPlay, dùng tính năng tự xây của app:
+     */
+    private fun showConnectionPicker() {
+        val options = arrayOf(
+            "📡 Xe phát/dùng chung Wi-Fi — điện thoại bắt (xem qua trình duyệt trên xe)",
+            "🔵 Chỉ dùng Bluetooth (tự mở trình chiếu khi kết nối, cắm cáp/HDMI ra xe)"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Chọn kiểu kết nối tới xe")
+            .setMessage("Nếu xe có Android Auto/CarPlay thật, không cần chọn gì — chỉ cần cắm dây/kết nối, app tự hiện lên xe.")
+            .setItems(options) { _, which ->
+                if (which == 0) toggleWirelessCast() else pickCarBluetoothDevice()
             }
             .setNegativeButton("Huỷ", null)
             .show()

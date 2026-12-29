@@ -1,4 +1,22 @@
-# CarYT Android 0.8
+# CarYT Android 0.9
+
+## Có gì mới trong 0.9
+
+- **Sửa lỗi "header" của màn hình xe đè lên nội dung** đang xem (ở cả chế
+  độ 1 khung lẫn chia đôi) — đổi cách ẩn thanh hệ thống sang API mới
+  (`WindowInsetsControllerCompat`) để ẩn triệt để hơn. Lưu ý: nếu màn
+  hình xe có thanh riêng do chính hãng xe vẽ đè (không phải thanh hệ
+  thống Android chuẩn), đó là giới hạn phần cứng/firmware mà app không
+  gỡ được — cần thử trên xe thật để biết chắc.
+- **Nút "+ Thêm TẤT CẢ app có sẵn cùng lúc"** — thêm một lần toàn bộ
+  YouTube, Google Maps, TikTok, Facebook, Zing MP3, VnExpress và **Sảnh
+  game (Giải trí)**, thay vì phải thêm từng cái một.
+- **Màn hình chính chia rõ 3 mục**: 📱 Ứng dụng, 🖥 Chia màn hình, 🔗 Kết
+  nối — mục Kết nối có nút "Chọn kiểu kết nối tới xe" để chọn 1 trong 2
+  cách khi xe không có Android Auto/CarPlay thật: xe phát/dùng chung
+  Wi-Fi (điện thoại bắt, xem qua trình duyệt) hoặc chỉ dùng Bluetooth
+  (tự mở trình chiếu khi kết nối).
+
 
 App Android Auto tự code — **chọn bất kỳ app/trang web nào** để đưa lên
 màn hình xe khi đỗ (YouTube, Google Maps, TikTok, Facebook, Zing MP3,

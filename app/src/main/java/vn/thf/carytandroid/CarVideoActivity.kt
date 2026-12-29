@@ -17,6 +17,9 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
 /**
  * Màn hình phát video/web toàn màn hình. Dùng theo 2 cách:
@@ -44,9 +47,19 @@ import androidx.appcompat.app.AppCompatActivity
  *  (system gesture navigation) của một số máy nuốt mất thao tác chạm. Đã
  *  dời nút lên góc trên, tăng lề, tăng vùng chạm, và loại trừ vùng nút ra
  *  khỏi cử chỉ hệ thống (systemGestureExclusionRects, Android 10+).
+ * v0.9: sửa lỗi "header"/thanh hệ thống của màn hình xe đè lên nội dung
+ *  đang xem (xảy ra cả ở chế độ 1 khung lẫn chia đôi). Cách ẩn fullscreen
+ *  cũ (systemUiVisibility) đã lỗi thời và không chắc ẩn được thanh hệ
+ *  thống tuỳ biến riêng của một số màn hình xe — đổi sang API mới
+ *  (WindowInsetsControllerCompat, cách Google khuyến nghị từ Android 11)
+ *  để yêu cầu ẩn toàn bộ thanh hệ thống (status/navigation) một cách
+ *  triệt để hơn. Nếu xe có thanh "header" riêng do chính hãng xe vẽ đè
+ *  lên trên mọi app (không phải thanh hệ thống Android chuẩn), đây là
+ *  giới hạn phần cứng/firmware của xe mà app không thể gỡ được — cần thử
+ *  trên xe thật để biết chắc bản này có hết đè hay không.
  *
  * CHƯA kiểm tra trên xe thật. Nếu màn hình xe không hiện app, hoặc hiện
- * nhưng đứng hình, báo lại để chỉnh.
+ * nhưng đứng hình, hoặc header vẫn đè sau bản này, báo lại để chỉnh.
  */
 class CarVideoActivity : AppCompatActivity() {
 
@@ -127,6 +140,16 @@ class CarVideoActivity : AppCompatActivity() {
      * Android Auto/CarPlay).
      */
     private fun hideSystemBars() {
+        // Cho layout vẽ tràn ra sau cả status bar lẫn navigation bar
+        // (bắt buộc để WindowInsetsControllerCompat ẩn được chúng).
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.systemBars())
+
+        // Giữ thêm cờ cũ để tương thích ngược — vô hại trên máy mới, nhưng
+        // trên vài bản Android/OEM cũ chỉ cờ cũ này mới có tác dụng.
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = (
             View.SYSTEM_UI_FLAG_LAYOUT_STABLE
@@ -167,7 +190,7 @@ class CarVideoActivity : AppCompatActivity() {
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
         settings.mediaPlaybackRequiresUserGesture = false
-        settings.userAgentString = settings.userAgentString + " CarYT/0.7"
+        settings.userAgentString = settings.userAgentString + " CarYT/0.9"
         webViewClient = WebViewClient()
     }
 
