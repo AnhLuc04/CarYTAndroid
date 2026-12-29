@@ -225,7 +225,7 @@ class CarVideoActivity : AppCompatActivity() {
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
         settings.mediaPlaybackRequiresUserGesture = false
-        settings.userAgentString = settings.userAgentString + " CarYT/0.10"
+        settings.userAgentString = settings.userAgentString + " CarYT/0.11"
         webViewClient = WebViewClient()
     }
 
@@ -240,29 +240,45 @@ class CarVideoActivity : AppCompatActivity() {
         rebuildLayout()
     }
 
-    /** Dựng lại layout 1 khung hoặc 2 khung theo tỉ lệ đã chọn (1:1, 1:2, 2:1, 1:3, 3:1...), rồi tải app tương ứng. */
+    /**
+     * Dựng lại layout 1 khung hoặc 2 khung theo tỉ lệ (1:1, 1:2, 2:1, 1:3,
+     * 3:1...) VÀ hướng chia (ngang: trái/phải — hoặc dọc: trên/dưới), rồi
+     * tải app tương ứng.
+     */
     private fun rebuildLayout() {
         val ratio = VideoStore.splitRatio(this)
         val split = ratio != "OFF"
+        val vertical = VideoStore.isSplitVertical(this)
+
+        splitContainer.orientation =
+            if (vertical) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+
         if (split && webViewRight == null) {
             webViewRight = makeWebView()
-            splitContainer.addView(
-                webViewRight,
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
-            )
+            splitContainer.addView(webViewRight, weightedParams(1f, vertical))
         } else if (!split && webViewRight != null) {
             splitContainer.removeView(webViewRight)
             webViewRight = null
         }
+
         if (split) {
             val (wl, wr) = VideoStore.splitWeights(ratio)
-            (webViewLeft.layoutParams as LinearLayout.LayoutParams).weight = wl
-            (webViewRight?.layoutParams as? LinearLayout.LayoutParams)?.weight = wr
-            splitContainer.requestLayout()
+            webViewLeft.layoutParams = weightedParams(wl, vertical)
+            webViewRight?.layoutParams = weightedParams(wr, vertical)
         } else {
-            (webViewLeft.layoutParams as LinearLayout.LayoutParams).weight = 1f
+            webViewLeft.layoutParams = weightedParams(1f, vertical)
         }
+        splitContainer.requestLayout()
         reloadAll()
+    }
+
+    /** LayoutParams cho 1 khung trong splitContainer: chia theo chiều rộng (ngang) hoặc chiều cao (dọc), còn lại MATCH_PARENT. */
+    private fun weightedParams(weight: Float, vertical: Boolean): LinearLayout.LayoutParams =
+        if (vertical) {
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, weight)
+        } else {
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, weight)
+        }
     }
 
     /** Tải lại app đang chọn cho từng khung. YouTube link thường → embed tự phát toàn khung. Còn lại → mở thẳng trang. */
@@ -306,11 +322,13 @@ class CarVideoActivity : AppCompatActivity() {
                 .setNegativeButton("Đóng", null)
                 .show()
         } else {
+            val vertical = VideoStore.isSplitVertical(this)
+            val frameNames = if (vertical) arrayOf("Khung trên", "Khung dưới") else arrayOf("Khung trái", "Khung phải")
             AlertDialog.Builder(this)
                 .setTitle("Đổi app cho khung nào?")
-                .setItems(arrayOf("Khung trái", "Khung phải")) { _, which ->
+                .setItems(frameNames) { _, which ->
                     AlertDialog.Builder(this)
-                        .setTitle(if (which == 0) "Chọn app — khung trái" else "Chọn app — khung phải")
+                        .setTitle("Chọn app — ${frameNames[which]}")
                         .setItems(titles) { _, idx ->
                             if (which == 0) VideoStore.setCurrentIndex(this, idx)
                             else VideoStore.setCurrentIndex2(this, idx)

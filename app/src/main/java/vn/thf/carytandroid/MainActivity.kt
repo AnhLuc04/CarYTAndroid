@@ -38,6 +38,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var linkInput: EditText
     private lateinit var videoList: ListView
     private lateinit var splitRatioButton: Button
+    private lateinit var splitOrientationButton: Button
     private var apps: List<AppLinkItem> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,12 +49,17 @@ class MainActivity : AppCompatActivity() {
         linkInput = findViewById(R.id.linkInput)
         videoList = findViewById(R.id.videoList)
         splitRatioButton = findViewById(R.id.splitRatioButton)
+        splitOrientationButton = findViewById(R.id.splitOrientationButton)
 
         findViewById<Button>(R.id.addButton).setOnClickListener { addCustomLink() }
         findViewById<Button>(R.id.presetButton).setOnClickListener { showPresetPicker() }
         findViewById<Button>(R.id.addAllPresetButton).setOnClickListener { addAllPresets() }
         findViewById<Button>(R.id.splitRightButton).setOnClickListener { showRightPicker() }
         splitRatioButton.setOnClickListener { showSplitRatioPicker() }
+        splitOrientationButton.setOnClickListener {
+            VideoStore.setSplitVertical(this, !VideoStore.isSplitVertical(this))
+            reload()
+        }
         findViewById<Button>(R.id.connectionButton).setOnClickListener { showConnectionPicker() }
         findViewById<Button>(R.id.projectButton).setOnClickListener {
             startActivity(Intent(this, CarVideoActivity::class.java))
@@ -115,15 +121,16 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    /** Chọn app hiện ở khung phải, chỉ dùng khi đã bật chia đôi màn hình. */
+    /** Chọn app hiện ở khung thứ 2 (phải nếu chia ngang, dưới nếu chia dọc), chỉ dùng khi đã bật chia màn hình. */
     private fun showRightPicker() {
         if (apps.isEmpty()) return
+        val label = if (VideoStore.isSplitVertical(this)) "khung dưới" else "khung phải"
         val names = apps.map { it.title }.toTypedArray()
         AlertDialog.Builder(this)
-            .setTitle("Chọn app cho khung phải")
+            .setTitle("Chọn app cho $label")
             .setItems(names) { _, which ->
                 VideoStore.setCurrentIndex2(this, which)
-                Toast.makeText(this, "Khung phải: ${apps[which].title}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "${label.replaceFirstChar { it.uppercase() }}: ${apps[which].title}", Toast.LENGTH_SHORT).show()
                 reload()
             }
             .setNegativeButton("Huỷ", null)
@@ -350,18 +357,48 @@ class MainActivity : AppCompatActivity() {
      * là tự hiện, không cần chọn gì thêm ở đây. Hai lựa chọn dưới đây dành
      * cho xe KHÔNG có Android Auto/CarPlay, dùng tính năng tự xây của app:
      */
+    /**
+     * v0.11: tách rõ thành 2 bước hỏi — vì gộp chung vào 1 màn hình vẫn bị
+     * phản hồi là khó hiểu. Bước 1 hỏi xe CÓ Android Auto/CarPlay thật hay
+     * không (CarYT không tự kiểm tra được việc này). Chỉ khi KHÔNG có mới
+     * hỏi tiếp cách kết nối Wi-Fi hay Bluetooth do app tự xây.
+     */
     private fun showConnectionPicker() {
-        val options = arrayOf(
-            "📡 Xe phát/dùng chung Wi-Fi — điện thoại bắt (xem qua trình duyệt trên xe)",
-            "🔵 Chỉ dùng Bluetooth (tự mở trình chiếu khi kết nối, cắm cáp/HDMI ra xe)"
-        )
         AlertDialog.Builder(this)
-            .setTitle("Chọn kiểu kết nối tới xe")
-            .setMessage("Nếu xe có Android Auto/CarPlay thật, không cần chọn gì — chỉ cần cắm dây/kết nối, app tự hiện lên xe.")
-            .setItems(options) { _, which ->
-                if (which == 0) toggleWirelessCast() else pickCarBluetoothDevice()
-            }
-            .setNegativeButton("Huỷ", null)
+            .setTitle("Bước 1/2 — Xe có Android Auto / Apple CarPlay không?")
+            .setMessage(
+                "Tức là: cắm dây USB vào xe, màn hình xe TỰ hiện sẵn Android Auto hoặc CarPlay (không cần cài gì)."
+            )
+            .setPositiveButton("Có, xe có sẵn") { _, _ -> showRealAutoInstructions() }
+            .setNegativeButton("Không có / không chắc") { _, _ -> showManualConnectionPicker() }
+            .show()
+    }
+
+    private fun showRealAutoInstructions() {
+        AlertDialog.Builder(this)
+            .setTitle("Dùng Android Auto / CarPlay có sẵn của xe")
+            .setMessage(
+                "Không cần làm gì trong CarYT cả.\n\n" +
+                    "1. Cắm cáp USB (dây gốc, chất lượng tốt) từ điện thoại vào xe.\n" +
+                    "2. Màn hình xe tự hiện giao diện Android Auto/CarPlay.\n" +
+                    "3. Mở app CarYT từ MÀN HÌNH XE (trong danh sách app của Android Auto), không phải mở từ điện thoại.\n\n" +
+                    "Nếu cắm dây mà xe không nhận gì cả → xe không hỗ trợ Android Auto/CarPlay thật, quay lại chọn \"Không có\" để dùng cách thủ công."
+            )
+            .setPositiveButton("Đã hiểu", null)
+            .show()
+    }
+
+    private fun showManualConnectionPicker() {
+        AlertDialog.Builder(this)
+            .setTitle("Bước 2/2 — Chọn cách kết nối thủ công")
+            .setMessage(
+                "Dùng khi xe KHÔNG có Android Auto/CarPlay thật. Chọn 1 trong 2 cách xe sẽ xem được màn hình CarYT:\n\n" +
+                    "📡 WI-FI — dùng khi màn hình xe có trình duyệt web (vào được Internet/web). Điện thoại và xe phải chung 1 mạng Wi-Fi.\n\n" +
+                    "🔵 BLUETOOTH — dùng khi điện thoại được gắn/nối vào màn hình xe bằng cáp HDMI hoặc giá đỡ (không cần trình duyệt trên xe), chỉ Bluetooth để app TỰ mở khi lên xe."
+            )
+            .setPositiveButton("📡 Chọn Wi-Fi") { _, _ -> toggleWirelessCast() }
+            .setNegativeButton("🔵 Chọn Bluetooth") { _, _ -> pickCarBluetoothDevice() }
+            .setNeutralButton("Huỷ", null)
             .show()
     }
 
@@ -395,6 +432,10 @@ class MainActivity : AppCompatActivity() {
         val split = ratio != "OFF"
         splitRatioButton.text =
             if (split) "🖥 Tỉ lệ chia màn hình: $ratio (bấm để đổi)" else "🖥 Chia màn hình: Tắt (bấm để chọn tỉ lệ)"
+        val vertical = VideoStore.isSplitVertical(this)
+        splitOrientationButton.text =
+            if (vertical) "↕️ Hướng chia: Dọc (trên/dưới) — bấm để đổi sang ngang (trái/phải)"
+            else "↔️ Hướng chia: Ngang (trái/phải) — bấm để đổi sang dọc (trên/dưới)"
         val current2 = if (split) VideoStore.currentIndex2(this) else -1
         val labels = apps.mapIndexed { i, v ->
             when {

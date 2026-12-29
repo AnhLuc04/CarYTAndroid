@@ -20,6 +20,7 @@ object VideoStore {
     private const val KEY_CURRENT2 = "current_index2"
     private const val KEY_SPLIT = "split_mode"
     private const val KEY_SPLIT_RATIO = "split_ratio"
+    private const val KEY_SPLIT_ORIENTATION = "split_orientation"
     private const val KEY_BT_DEVICE = "bt_device_name"
 
     /** Các tỉ lệ chia màn hình hỗ trợ sẵn (trái:phải). "OFF" = không chia, xem 1 app toàn màn hình. */
@@ -93,12 +94,23 @@ object VideoStore {
         prefs(context).edit().putBoolean(KEY_SPLIT, ratio != "OFF").apply()
     }
 
-    /** Chuyển "1:2" -> Pair(1f, 2f) để dùng làm layout_weight 2 khung trái/phải. */
+    /** Chuyển "1:2" -> Pair(1f, 2f) để dùng làm layout_weight 2 khung trái/phải (hoặc trên/dưới). */
     fun splitWeights(ratio: String): Pair<Float, Float> {
         val parts = ratio.split(":")
         val l = parts.getOrNull(0)?.toFloatOrNull() ?: 1f
         val r = parts.getOrNull(1)?.toFloatOrNull() ?: 1f
         return l to r
+    }
+
+    /**
+     * Hướng chia màn hình: true = DỌC (chia trên/dưới), false = NGANG
+     * (chia trái/phải, mặc định). Áp dụng cùng với tỉ lệ ở trên.
+     */
+    fun isSplitVertical(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_SPLIT_ORIENTATION, false)
+
+    fun setSplitVertical(context: Context, vertical: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SPLIT_ORIENTATION, vertical).apply()
     }
 
     /** Tên thiết bị Bluetooth của xe — khi điện thoại kết nối đúng tên này sẽ tự mở trình chiếu. */

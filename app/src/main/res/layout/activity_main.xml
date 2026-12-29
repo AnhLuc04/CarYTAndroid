@@ -93,6 +93,13 @@
         android:text="🖥 Chia màn hình: Tắt (bấm để chọn tỉ lệ)" />
 
     <Button
+        android:id="@+id/splitOrientationButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="↔️ Hướng chia: Ngang (trái/phải) — bấm để đổi sang dọc (trên/dưới)" />
+
+    <Button
         android:id="@+id/splitRightButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
