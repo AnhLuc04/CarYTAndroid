@@ -60,13 +60,16 @@ class MainActivity : AppCompatActivity() {
             VideoStore.setSplitVertical(this, !VideoStore.isSplitVertical(this))
             reload()
         }
-        findViewById<Button>(R.id.connectionButton).setOnClickListener { showConnectionPicker() }
         findViewById<Button>(R.id.projectButton).setOnClickListener {
             startActivity(Intent(this, CarVideoActivity::class.java))
         }
-        findViewById<Button>(R.id.bluetoothButton).setOnClickListener { pickCarBluetoothDevice() }
         findViewById<Button>(R.id.overlayPermissionButton).setOnClickListener { requestOverlayPermission() }
-        findViewById<Button>(R.id.wirelessCastButton).setOnClickListener { toggleWirelessCast() }
+
+        // Lưới "Kết nối" — 4 ô kiểu app-library giống ảnh anh gửi.
+        findViewById<Button>(R.id.androidAutoTile).setOnClickListener { showRealAutoInstructions() }
+        findViewById<Button>(R.id.carPlayTile).setOnClickListener { showCarPlayInfo() }
+        findViewById<Button>(R.id.wifiTile).setOnClickListener { toggleWirelessCast() }
+        findViewById<Button>(R.id.bluetoothTile).setOnClickListener { pickCarBluetoothDevice() }
 
         videoList.setOnItemClickListener { _, _, position, _ ->
             VideoStore.setCurrentIndex(this, position)
@@ -358,47 +361,35 @@ class MainActivity : AppCompatActivity() {
      * cho xe KHÔNG có Android Auto/CarPlay, dùng tính năng tự xây của app:
      */
     /**
-     * v0.11: tách rõ thành 2 bước hỏi — vì gộp chung vào 1 màn hình vẫn bị
-     * phản hồi là khó hiểu. Bước 1 hỏi xe CÓ Android Auto/CarPlay thật hay
-     * không (CarYT không tự kiểm tra được việc này). Chỉ khi KHÔNG có mới
-     * hỏi tiếp cách kết nối Wi-Fi hay Bluetooth do app tự xây.
+     * v0.12: đổi mục "Kết nối" từ 1 nút mở hộp thoại thành lưới 4 ô kiểu
+     * app-library (giống ảnh thư viện ứng dụng của xe anh gửi) — mỗi ô 1
+     * cách kết nối riêng, bấm thẳng vào ô muốn dùng thay vì phải trả lời
+     * lần lượt từng câu hỏi.
      */
-    private fun showConnectionPicker() {
-        AlertDialog.Builder(this)
-            .setTitle("Bước 1/2 — Xe có Android Auto / Apple CarPlay không?")
-            .setMessage(
-                "Tức là: cắm dây USB vào xe, màn hình xe TỰ hiện sẵn Android Auto hoặc CarPlay (không cần cài gì)."
-            )
-            .setPositiveButton("Có, xe có sẵn") { _, _ -> showRealAutoInstructions() }
-            .setNegativeButton("Không có / không chắc") { _, _ -> showManualConnectionPicker() }
-            .show()
-    }
-
     private fun showRealAutoInstructions() {
         AlertDialog.Builder(this)
-            .setTitle("Dùng Android Auto / CarPlay có sẵn của xe")
+            .setTitle("🚗 Android Auto có sẵn của xe")
             .setMessage(
                 "Không cần làm gì trong CarYT cả.\n\n" +
-                    "1. Cắm cáp USB (dây gốc, chất lượng tốt) từ điện thoại vào xe.\n" +
-                    "2. Màn hình xe tự hiện giao diện Android Auto/CarPlay.\n" +
+                    "1. Cắm cáp USB (dây gốc, chất lượng tốt) từ điện thoại Android vào xe.\n" +
+                    "2. Màn hình xe tự hiện giao diện Android Auto.\n" +
                     "3. Mở app CarYT từ MÀN HÌNH XE (trong danh sách app của Android Auto), không phải mở từ điện thoại.\n\n" +
-                    "Nếu cắm dây mà xe không nhận gì cả → xe không hỗ trợ Android Auto/CarPlay thật, quay lại chọn \"Không có\" để dùng cách thủ công."
+                    "Nếu cắm dây mà xe không nhận gì cả → xe không hỗ trợ Android Auto thật, dùng ô 📡 Wi-Fi hoặc 🔵 Bluetooth bên dưới thay thế."
             )
             .setPositiveButton("Đã hiểu", null)
             .show()
     }
 
-    private fun showManualConnectionPicker() {
+    private fun showCarPlayInfo() {
         AlertDialog.Builder(this)
-            .setTitle("Bước 2/2 — Chọn cách kết nối thủ công")
+            .setTitle("🍏 Apple CarPlay")
             .setMessage(
-                "Dùng khi xe KHÔNG có Android Auto/CarPlay thật. Chọn 1 trong 2 cách xe sẽ xem được màn hình CarYT:\n\n" +
-                    "📡 WI-FI — dùng khi màn hình xe có trình duyệt web (vào được Internet/web). Điện thoại và xe phải chung 1 mạng Wi-Fi.\n\n" +
-                    "🔵 BLUETOOTH — dùng khi điện thoại được gắn/nối vào màn hình xe bằng cáp HDMI hoặc giá đỡ (không cần trình duyệt trên xe), chỉ Bluetooth để app TỰ mở khi lên xe."
+                "CarYT là app Android, cài trên điện thoại Android — không chạy được trên iPhone nên " +
+                    "không thể tự đưa CarYT lên CarPlay (CarPlay là giao thức riêng của Apple, chỉ nhận app từ iPhone).\n\n" +
+                    "Nếu xe có CarPlay thật và anh dùng iPhone: cắm dây/kết nối Wi-Fi với xe như bình thường, " +
+                    "CarPlay sẽ tự hiện — đây là tính năng có sẵn của iPhone/xe, không liên quan tới CarYT."
             )
-            .setPositiveButton("📡 Chọn Wi-Fi") { _, _ -> toggleWirelessCast() }
-            .setNegativeButton("🔵 Chọn Bluetooth") { _, _ -> pickCarBluetoothDevice() }
-            .setNeutralButton("Huỷ", null)
+            .setPositiveButton("Đã hiểu", null)
             .show()
     }
 

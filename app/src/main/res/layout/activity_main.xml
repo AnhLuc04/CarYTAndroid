@@ -122,13 +122,46 @@
         android:textSize="12sp"
         android:textColor="#888888"
         android:paddingBottom="6dp"
-        android:text="Chọn 1 trong 2 cách để đưa app lên màn hình xe: qua Android Auto/CarPlay thật (nếu xe hỗ trợ), hoặc tự trình chiếu (xe không hỗ trợ)." />
+        android:text="Chạm 1 ô để chọn cách đưa app lên màn hình xe:" />
 
-    <Button
-        android:id="@+id/connectionButton"
+    <GridLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="⚙️ Chọn kiểu kết nối tới xe" />
+        android:columnCount="2"
+        android:useDefaultMargins="true">
+
+        <Button
+            android:id="@+id/androidAutoTile"
+            android:layout_width="0dp"
+            android:layout_height="76dp"
+            android:layout_columnWeight="1"
+            android:gravity="center"
+            android:text="🚗\nAndroid Auto" />
+
+        <Button
+            android:id="@+id/carPlayTile"
+            android:layout_width="0dp"
+            android:layout_height="76dp"
+            android:layout_columnWeight="1"
+            android:gravity="center"
+            android:text="🍏\nApple CarPlay" />
+
+        <Button
+            android:id="@+id/wifiTile"
+            android:layout_width="0dp"
+            android:layout_height="76dp"
+            android:layout_columnWeight="1"
+            android:gravity="center"
+            android:text="📡\nWi-Fi (thủ công)" />
+
+        <Button
+            android:id="@+id/bluetoothTile"
+            android:layout_width="0dp"
+            android:layout_height="76dp"
+            android:layout_columnWeight="1"
+            android:gravity="center"
+            android:text="🔵\nBluetooth (thủ công)" />
+    </GridLayout>
 
     <Button
         android:id="@+id/projectButton"
@@ -138,24 +171,11 @@
         android:text="📽 Trình chiếu toàn màn hình ngay (thủ công)" />
 
     <Button
-        android:id="@+id/bluetoothButton"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="🔵 Chọn Bluetooth xe (tự mở trình chiếu khi kết nối)" />
-
-    <Button
         android:id="@+id/overlayPermissionButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="⚠️ Cấp quyền hiển thị trên ứng dụng khác (bắt buộc cho tính năng trên)" />
-
-    <Button
-        android:id="@+id/wirelessCastButton"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="📡 Xe phát/dùng chung Wi-Fi — điện thoại bắt (chiếu qua trình duyệt)" />
+        android:text="⚠️ Cấp quyền hiển thị trên ứng dụng khác (bắt buộc cho ô Bluetooth)" />
 
     <TextView
         android:layout_width="match_parent"
