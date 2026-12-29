@@ -17,7 +17,7 @@
 
     <application
         android:allowBackup="true"
-        android:label="CarYT"
+        android:label="@string/app_name"
         android:icon="@drawable/ic_launcher"
         android:theme="@style/Theme.CarYT">
 
@@ -43,7 +43,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:label="CarYT">
+            android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -60,7 +60,7 @@
         <activity
             android:name=".CarVideoActivity"
             android:exported="true"
-            android:label="CarYT"
+            android:label="@string/app_name"
             android:launchMode="singleTask"
             android:screenOrientation="landscape"
             android:configChanges="orientation|screenSize|keyboardHidden">

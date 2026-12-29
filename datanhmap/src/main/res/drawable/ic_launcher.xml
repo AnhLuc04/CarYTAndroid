@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Biểu tượng bản đồ đơn giản: nền xanh lá, ghim định vị trắng -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#2E7D32"
+        android:pathData="M0,0h108v108h-108z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,24 C40,24 30,34 30,47 C30,65 54,86 54,86 C54,86 78,65 78,47 C78,34 68,24 54,24 Z" />
+    <path
+        android:fillColor="#2E7D32"
+        android:pathData="M54,36 m-10,0 a10,10 0,1 1,20 0 a10,10 0,1 1,-20 0" />
+</vector>

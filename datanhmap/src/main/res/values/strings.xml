@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Đạt Anh Map</string>
+    <!-- Địa chỉ mặc định: VinFast Đạt Anh Thanh Hóa -->
+    <string name="dia_chi_dai_ly">490 Lê Lợi, Hạc Thành, Thanh Hóa</string>
+</resources>

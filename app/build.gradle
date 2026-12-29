@@ -15,6 +15,22 @@ android {
         versionName = "0.8"
     }
 
+    // Hai bản build từ CÙNG MỘT bộ code, chỉ khác tên gói + tên/biểu tượng
+    // hiển thị — để cài song song trên cùng 1 máy/màn hình xe mà không đè
+    // lên nhau: "caryt" (CarYT) và "youtube" (bản đổi tên theo yêu cầu).
+    flavorDimensions += "brand"
+    productFlavors {
+        create("caryt") {
+            dimension = "brand"
+            // Giữ nguyên applicationId gốc để không phá bản đã cài trước đó.
+        }
+        create("youtube") {
+            dimension = "brand"
+            applicationId = "vn.thf.carytandroid.youtube"
+            resValue("string", "app_name", "YouTube")
+        }
+    }
+
     buildFeatures {
         buildConfig = true
     }
