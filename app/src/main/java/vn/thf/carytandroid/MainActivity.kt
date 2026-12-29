@@ -341,17 +341,17 @@ class MainActivity : AppCompatActivity() {
      */
     private fun showRealAutoInstructions() {
         AlertDialog.Builder(this)
-            .setTitle("🚗 Android Auto có sẵn của xe")
+            .setTitle("🚗 Android Auto qua Open Headunit")
             .setMessage(
-                "Không cần làm gì trong CarYT cả.\n\n" +
-                    "1. Cắm cáp USB (dây gốc, chất lượng tốt) từ điện thoại Android vào xe.\n" +
-                    "2. Màn hình xe tự hiện giao diện Android Auto.\n" +
-                    "3. Mở app CarYT từ MÀN HÌNH XE (trong danh sách app của Android Auto), không phải mở từ điện thoại.\n\n" +
-                    "Nếu cắm dây mà xe không nhận gì cả → xe không hỗ trợ Android Auto thật.\n\n" +
-                    "Đã cài Open Headunit? Bấm nút dưới để mở thẳng màn hình kết nối Android Auto của nó " +
-                    "(vẫn cần tự chọn Wi-Fi hay Bluetooth trong Open Headunit — CarYT không chỉnh được bên trong app đó)."
+                "Nếu xe không có Android Auto thật, Open Headunit (app riêng, cần cài sẵn) là cách thay thế. " +
+                    "Các bước ĐÚNG như chữ sẽ hiện trên màn hình Open Headunit:\n\n" +
+                    "1. Mở Open Headunit → bấm biểu tượng bánh răng (⚙ Cài đặt) → tìm mục \"Chế độ kết nối\" " +
+                    "→ bật ít nhất 1 trong 2: \"USB\" hoặc \"WiFi\" (bật cả 2 cũng được).\n\n" +
+                    "2. Quay về màn hình chính, sẽ thấy nút \"Kết nối qua USB\" hoặc \"Kết nối qua WiFi\" — bấm vào nút đó.\n\n" +
+                    "3. Nếu chọn WiFi: bật điểm phát sóng (hotspot) trên điện thoại Android lên, Open Headunit sẽ tự dò và kết nối.\n\n" +
+                    "4. Kết nối xong, Android Auto hiện lên — mở CarYT từ danh sách app TRONG Android Auto trên màn hình xe."
             )
-            .setPositiveButton("↗ Mở Open Headunit (Android Auto)") { _, _ ->
+            .setPositiveButton("↗ Mở Open Headunit") { _, _ ->
                 launchOpenHeadunit("com.andrerinas.openheadunit.aap.AapProjectionActivity")
             }
             .setNegativeButton("Đóng", null)
@@ -416,15 +416,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun showCarPlayInfo() {
         AlertDialog.Builder(this)
-            .setTitle("🍏 Apple CarPlay")
+            .setTitle("🍏 Apple CarPlay qua Open Headunit")
             .setMessage(
-                "CarYT là app Android, cài trên điện thoại Android — không chạy được trên iPhone nên " +
-                    "không thể tự đưa CarYT lên CarPlay (CarPlay là giao thức riêng của Apple, chỉ nhận app từ iPhone).\n\n" +
-                    "Nếu xe có CarPlay thật và anh dùng iPhone: cắm dây/kết nối Wi-Fi với xe như bình thường, " +
-                    "CarPlay sẽ tự hiện — đây là tính năng có sẵn của iPhone/xe, không liên quan tới CarYT.\n\n" +
-                    "Đã cài Open Headunit (giả lập CarPlay)? Bấm nút dưới để mở app đó — nhưng phải tự bấm " +
-                    "vào mục CarPlay + chọn Wi-Fi/Bluetooth NGAY TRONG Open Headunit, CarYT không mở thẳng vào đó được " +
-                    "(màn hình CarPlay của Open Headunit không cho app khác gọi thẳng vào)."
+                "CarYT là app Android nên không tự đưa lên CarPlay được. Nếu dùng iPhone, cách thay thế là qua " +
+                    "Open Headunit (app riêng, cần cài sẵn). Các bước ĐÚNG như chữ sẽ hiện trên màn hình Open Headunit:\n\n" +
+                    "1. Mở Open Headunit → ⚙ Cài đặt → \"Chế độ kết nối\" → bật mục \"Apple CarPlay\".\n\n" +
+                    "2. Quay về màn hình chính, bấm nút \"Bắt đầu CarPlay không dây\".\n\n" +
+                    "3. Trên iPhone: vào Cài đặt → Bluetooth, ghép nối với tên thiết bị đang hiện trên màn hình Open Headunit. " +
+                    "CarPlay sẽ tự kết nối tiếp qua Wi-Fi, không cần dây.\n\n" +
+                    "Lưu ý: Open Headunit còn có mục \"CarPlay gốc qua USB (thử nghiệm)\" bắt tự nhập chứng chỉ/khoá " +
+                    "để giả danh tính Apple — đây là cách lách qua xác thực phần cứng (chip MFi) của Apple, " +
+                    "CarYT sẽ KHÔNG hướng dẫn dùng mục này."
             )
             .setPositiveButton("↗ Mở Open Headunit") { _, _ -> launchOpenHeadunit() }
             .setNegativeButton("Đóng", null)
