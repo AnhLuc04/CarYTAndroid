@@ -84,8 +84,7 @@ class CarVideoActivity : AppCompatActivity() {
         hideSystemBars()
 
         // v0.19: máy chưa được "kích hoạt từ xa" thì không cho xem video trên màn hình xe.
-        ActivationGate.refreshAsync(this)
-        if (!ActivationGate.isAllowedCached(this)) {
+        if (!ActivationGate.isAllowed(this)) {
             locked = true
             showActivationLockedScreen()
             return
@@ -257,7 +256,7 @@ class CarVideoActivity : AppCompatActivity() {
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
         settings.mediaPlaybackRequiresUserGesture = false
-        settings.userAgentString = settings.userAgentString + " CarYT/0.19"
+        settings.userAgentString = settings.userAgentString + " CarYT/0.20"
         webViewClient = WebViewClient()
     }
 
@@ -271,7 +270,7 @@ class CarVideoActivity : AppCompatActivity() {
         super.onResume()
         if (locked) {
             // Thử kiểm tra lại — nếu vừa được kích hoạt thì mở lại màn hình bình thường.
-            if (ActivationGate.isAllowedCached(this)) {
+            if (ActivationGate.isAllowed(this)) {
                 recreate()
             }
             return

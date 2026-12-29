@@ -2,44 +2,43 @@ package vn.thf.carytandroid
 
 import android.content.Context
 import android.content.SharedPreferences
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
+import java.security.MessageDigest
 import java.util.UUID
 
 /**
- * v0.19: "Kích hoạt từ xa" — chỉ anh (chủ app) mới bật/tắt được máy nào
- * dùng được CarYT, phòng trường hợp người khác lấy file APK cài lên xe
- * khác, hoặc bên phân phối tự ý cài tràn lan mà anh không biết.
+ * v0.20: "Kích hoạt bằng OTP" — hoàn toàn offline, chỉ ANH (người biết
+ * chuỗi bí mật SECRET) mới tính ra đúng mã OTP cho 1 máy cụ thể.
  *
- * Cách hoạt động (không cần dựng server riêng, dùng ngay file JSON trong
- * chính repo GitHub của CarYT — anh đã có quyền sửa file đó):
- * - Mỗi máy cài CarYT tự sinh 1 "Mã thiết bị" ngẫu nhiên, lưu cố định.
- * - Mỗi lần mở app, CarYT tải file activation.json (công khai, đọc được
- *   từ GitHub) để biết máy này có được phép dùng không.
- * - Mặc định ("allowed_devices" rỗng) = MỞ, ai cài cũng dùng được — để
- *   không khoá nhầm máy đang dùng. Khi nào anh muốn khoá lại thì thêm
- *   đúng Mã thiết bị của (các) máy anh cho phép vào danh sách đó; máy
- *   nào không có trong danh sách sẽ tự động bị khoá ở lần mở kế tiếp.
- * - "global_enabled": false = khoá TẤT CẢ ngay lập tức (công tắc tổng,
- *   dùng khi cần ngắt khẩn cấp).
- * - Có mạng thì tự kiểm tra lại mỗi lần mở; mất mạng thì dùng kết quả
- *   lần kiểm tra gần nhất đã lưu sẵn trong máy (không bắt buộc phải có
- *   Internet mọi lúc mới xem được video).
+ * Luồng hoạt động:
+ * 1. Máy chưa kích hoạt hiện "Mã thiết bị" (sinh ngẫu nhiên, cố định).
+ * 2. Người cần dùng gửi Mã thiết bị đó cho anh.
+ * 3. Anh dùng công cụ tính OTP riêng (Claude đã làm cho anh dạng trang
+ *    web) để tính ra mã OTP 6 số từ Mã thiết bị đó.
+ * 4. Anh đưa mã OTP cho họ, họ nhập vào CarYT → máy được kích hoạt VĨNH
+ *    VIỄN (lưu trong máy, không cần mạng để kiểm tra lại mỗi lần mở).
+ * 5. Nếu ai đó copy file CarYT sang xe/máy khác → máy đó có Mã thiết bị
+ *    KHÁC → mã OTP cũ không dùng được → lại phải xin anh mã OTP mới.
+ *
+ * Giới hạn cần biết thẳng: SECRET nằm trong chính file APK, ai rã file ra
+ * đọc được thì lấy được chuỗi này — đây là cách ngăn người bình thường
+ * copy bừa bãi, không phải khoá chống hack chuyên nghiệp cấp doanh nghiệp.
  */
 object ActivationGate {
 
-    private const val ACTIVATION_URL =
-        "https://raw.githubusercontent.com/AnhLuc04/CarYTAndroid/main/activation.json"
+    // Chuỗi bí mật — chỉ xuất hiện ở đây và trong công cụ tính OTP riêng của anh.
+    private const val SECRET = "THF-CarYT-7f3a9c1e-ChiAnhBietMaNay"
+
     private const val PREFS = "activation_prefs"
     private const val KEY_DEVICE_ID = "device_id"
-    private const val KEY_LAST_ALLOWED = "last_allowed"
-    private const val KEY_LAST_CHECK_OK = "last_check_ok"
+    private const val KEY_LOCAL_ACTIVATED = "local_activated"
+    private const val KEY_LEGACY_ALLOWED = "last_allowed" // từ bản 0.19 trở xuống (mặc định mở)
+    private const val LEGACY_APPS_PREFS = "caryt_prefs"
+    private const val LEGACY_APPS_KEY = "apps"
 
     private fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** Mã thiết bị cố định, sinh 1 lần duy nhất, hiện cho anh biết để thêm vào danh sách cho phép. */
+    /** Mã thiết bị cố định, sinh 1 lần duy nhất. */
     fun deviceId(context: Context): String {
         val p = prefs(context)
         val existing = p.getString(KEY_DEVICE_ID, null)
@@ -49,45 +48,44 @@ object ActivationGate {
         return fresh
     }
 
-    /** Kết quả đã biết gần nhất (dùng được ngay cả khi không có mạng lúc mở app). Mặc định true cho máy mới cài, chưa kịp kiểm tra lần nào. */
-    fun isAllowedCached(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_LAST_ALLOWED, true)
+    /** Tính mã OTP 6 số từ Mã thiết bị — dùng công cụ riêng có cùng SECRET để tính ra đúng. */
+    fun computeOtp(deviceId: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest("$deviceId:$SECRET".toByteArray(Charsets.UTF_8))
+        var n = 0L
+        for (i in 0 until 4) {
+            n = (n shl 8) or (digest[i].toLong() and 0xFF)
+        }
+        val code = ((n % 1_000_000L) + 1_000_000L) % 1_000_000L
+        return code.toString().padStart(6, '0')
+    }
 
-    /** Có đã từng kiểm tra thành công qua mạng ít nhất 1 lần chưa (để phân biệt "chưa kiểm tra" với "đã kiểm tra, cho phép"). */
-    fun hasCheckedOnce(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_LAST_CHECK_OK, false)
+    /** Nhập OTP để kích hoạt máy này ngay. Trả về true nếu đúng. */
+    fun activateWithOtp(context: Context, enteredOtp: String): Boolean {
+        val expected = computeOtp(deviceId(context))
+        val ok = expected == enteredOtp.trim()
+        if (ok) prefs(context).edit().putBoolean(KEY_LOCAL_ACTIVATED, true).apply()
+        return ok
+    }
 
     /**
-     * Kiểm tra qua mạng trong luồng nền, cập nhật cache, rồi gọi lại
-     * [onResult] trên luồng nền (người gọi tự đưa kết quả về UI thread
-     * nếu cần đổi giao diện).
+     * Máy này đã được phép dùng CarYT chưa. Máy đã dùng CarYT từ trước khi
+     * có tính năng này (đã có sẵn danh sách app, hoặc từng ở chế độ "mở
+     * mặc định" của bản 0.19) được coi là đã kích hoạt sẵn, không bị khoá
+     * ngược.
      */
-    fun refreshAsync(context: Context, onResult: ((allowed: Boolean) -> Unit)? = null) {
-        Thread {
-            try {
-                val conn = URL(ACTIVATION_URL).openConnection() as HttpURLConnection
-                conn.connectTimeout = 6000
-                conn.readTimeout = 6000
-                val text = conn.inputStream.bufferedReader().readText()
-                conn.disconnect()
-                val json = JSONObject(text)
-                val globalEnabled = json.optBoolean("global_enabled", true)
-                val allowedList = json.optJSONArray("allowed_devices")
-                val myId = deviceId(context)
-                val allowed = when {
-                    !globalEnabled -> false
-                    allowedList == null || allowedList.length() == 0 -> true // danh sách rỗng = mở cho mọi máy
-                    else -> (0 until allowedList.length()).any { allowedList.optString(it) == myId }
-                }
-                prefs(context).edit()
-                    .putBoolean(KEY_LAST_ALLOWED, allowed)
-                    .putBoolean(KEY_LAST_CHECK_OK, true)
-                    .apply()
-                onResult?.invoke(allowed)
-            } catch (e: Exception) {
-                // Không có mạng / lỗi tải — giữ nguyên kết quả cũ đã lưu, không làm phiền người dùng.
-                onResult?.invoke(isAllowedCached(context))
-            }
-        }.start()
+    fun isAllowed(context: Context): Boolean {
+        val p = prefs(context)
+        if (p.getBoolean(KEY_LOCAL_ACTIVATED, false)) return true
+
+        val legacyAllowed = p.getBoolean(KEY_LEGACY_ALLOWED, false)
+        val hasExistingAppData = context
+            .getSharedPreferences(LEGACY_APPS_PREFS, Context.MODE_PRIVATE)
+            .contains(LEGACY_APPS_KEY)
+        if (legacyAllowed || hasExistingAppData) {
+            p.edit().putBoolean(KEY_LOCAL_ACTIVATED, true).apply()
+            return true
+        }
+        return false
     }
 }

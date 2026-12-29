@@ -72,47 +72,61 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * v0.19: kiểm tra "kích hoạt từ xa". Dùng ngay kết quả đã lưu trong máy
-     * để quyết định khoá/mở tức thì (không cần chờ mạng), rồi mới kiểm tra
-     * lại qua mạng ở nền để cập nhật cho lần mở sau.
+     * v0.20: "Kích hoạt bằng OTP" — hoàn toàn offline. Máy chưa được kích
+     * hoạt thì bắt nhập OTP (tính từ Mã thiết bị bằng công cụ riêng của
+     * anh) trước khi dùng được app.
      */
     private fun checkActivation() {
-        if (!ActivationGate.isAllowedCached(this)) {
-            showActivationLockedDialog()
-        }
-        ActivationGate.refreshAsync(this) { allowed ->
-            runOnUiThread {
-                if (!allowed) showActivationLockedDialog()
-            }
+        if (!ActivationGate.isAllowed(this)) {
+            showActivationDialog(forced = true)
         }
     }
 
-    private fun showActivationLockedDialog() {
+    /**
+     * forced = true: bắt buộc nhập đúng OTP mới đóng được (chặn dùng app).
+     * forced = false: xem Mã thiết bị / trạng thái, có thể đóng tự do
+     * (dùng khi bấm nút "Mã thiết bị" chủ động từ menu).
+     */
+    private fun showActivationDialog(forced: Boolean) {
         if (isFinishing) return
-        AlertDialog.Builder(this)
-            .setTitle("Thiết bị chưa được kích hoạt")
-            .setMessage(
-                "Máy này chưa được cho phép dùng CarYT.\n\nMã thiết bị: ${ActivationGate.deviceId(this)}\n\n" +
-                    "Gửi mã này cho quản trị để được kích hoạt."
-            )
-            .setCancelable(false)
-            .setPositiveButton("Đã hiểu", null)
-            .show()
-    }
-
-    private fun showDeviceIdDialog() {
         val id = ActivationGate.deviceId(this)
-        val status = if (ActivationGate.isAllowedCached(this)) "Đã kích hoạt" else "CHƯA kích hoạt"
-        AlertDialog.Builder(this)
-            .setTitle("Mã thiết bị")
-            .setMessage("$id\n\nTrạng thái: $status")
-            .setPositiveButton("Sao chép") { _, _ ->
+        val activated = ActivationGate.isAllowed(this)
+        val otpField = EditText(this).apply {
+            hint = "Nhập mã OTP 6 số"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        }
+        val builder = AlertDialog.Builder(this)
+            .setTitle(if (activated) "Mã thiết bị" else "Thiết bị chưa được kích hoạt")
+            .setMessage(
+                "Mã thiết bị: $id\n\nTrạng thái: ${if (activated) "Đã kích hoạt" else "CHƯA kích hoạt"}\n\n" +
+                    "Gửi Mã thiết bị này cho quản trị để xin mã OTP, rồi nhập OTP bên dưới để kích hoạt."
+            )
+            .setView(otpField)
+            .setPositiveButton("Kích hoạt") { _, _ ->
+                val entered = otpField.text.toString()
+                if (ActivationGate.activateWithOtp(this, entered)) {
+                    Toast.makeText(this, "Kích hoạt thành công!", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, "Mã OTP sai.", Toast.LENGTH_SHORT).show()
+                    if (forced) showActivationDialog(true)
+                }
+            }
+            .setNeutralButton("Sao chép mã thiết bị") { _, _ ->
                 val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                 cm.setPrimaryClip(android.content.ClipData.newPlainText("Mã thiết bị CarYT", id))
                 Toast.makeText(this, "Đã sao chép mã thiết bị.", Toast.LENGTH_SHORT).show()
+                if (forced) showActivationDialog(true)
             }
-            .setNegativeButton("Đóng", null)
-            .show()
+        if (forced) {
+            builder.setCancelable(false)
+        } else {
+            builder.setNegativeButton("Đóng", null)
+        }
+        builder.show()
+    }
+
+    private fun showDeviceIdDialog() {
+        showActivationDialog(forced = false)
     }
 
     /**

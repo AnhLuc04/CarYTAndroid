@@ -11,8 +11,8 @@ android {
         applicationId = "vn.thf.carytandroid"
         minSdk = 24
         targetSdk = 34
-        versionCode = 18
-        versionName = "0.19"
+        versionCode = 19
+        versionName = "0.20"
     }
 
     // Hai bản build từ CÙNG MỘT bộ code, chỉ khác tên gói + tên/biểu tượng
