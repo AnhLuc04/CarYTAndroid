@@ -340,6 +340,11 @@ class MainActivity : AppCompatActivity() {
      * lần lượt từng câu hỏi.
      */
     private fun showRealAutoInstructions() {
+        val serviceOn = AutoConnectAccessibilityService.isServiceEnabled(this)
+        val autoLine = if (serviceOn)
+            "\n\nĐã bật \"Tự bấm hộ\" — CarYT sẽ tự bấm nút kết nối giúp anh, không cần làm bước 2-3 bằng tay nữa."
+        else
+            "\n\nMuốn CarYT TỰ BẤM giúp các bước 2-3? Bấm nút \"⚡ Bật tự kết nối\" bên dưới (cấp quyền 1 lần)."
         AlertDialog.Builder(this)
             .setTitle("🚗 Android Auto qua Open Headunit")
             .setMessage(
@@ -349,13 +354,32 @@ class MainActivity : AppCompatActivity() {
                     "→ bật ít nhất 1 trong 2: \"USB\" hoặc \"WiFi\" (bật cả 2 cũng được).\n\n" +
                     "2. Quay về màn hình chính, sẽ thấy nút \"Kết nối qua USB\" hoặc \"Kết nối qua WiFi\" — bấm vào nút đó.\n\n" +
                     "3. Nếu chọn WiFi: bật điểm phát sóng (hotspot) trên điện thoại Android lên, Open Headunit sẽ tự dò và kết nối.\n\n" +
-                    "4. Kết nối xong, Android Auto hiện lên — mở CarYT từ danh sách app TRONG Android Auto trên màn hình xe."
+                    "4. Kết nối xong, Android Auto hiện lên — mở CarYT từ danh sách app TRONG Android Auto trên màn hình xe." +
+                    autoLine
             )
-            .setPositiveButton("↗ Mở Open Headunit") { _, _ ->
+            .setPositiveButton("↗ Mở (WiFi)") { _, _ ->
+                if (serviceOn) {
+                    AutoConnectAccessibilityService.setPendingAction(
+                        this, AutoConnectAccessibilityService.ACTION_AA_WIFI
+                    )
+                }
                 launchOpenHeadunit("com.andrerinas.openheadunit.aap.AapProjectionActivity")
+            }
+            .setNeutralButton(if (serviceOn) "✓ Đã bật tự kết nối" else "⚡ Bật tự kết nối") { _, _ ->
+                if (!serviceOn) openAccessibilitySettings()
             }
             .setNegativeButton("Đóng", null)
             .show()
+    }
+
+    /** v0.18: mở đúng màn hình Cài đặt > Trợ năng để anh tự bật quyền (bắt buộc, không tự bật được). */
+    private fun openAccessibilitySettings() {
+        Toast.makeText(
+            this,
+            "Tìm \"CarYT\" trong danh sách rồi bật lên. Quay lại CarYT sau khi bật.",
+            Toast.LENGTH_LONG
+        ).show()
+        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
     }
 
     /**
@@ -415,6 +439,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showCarPlayInfo() {
+        val serviceOn = AutoConnectAccessibilityService.isServiceEnabled(this)
+        val autoLine = if (serviceOn)
+            "\n\nĐã bật \"Tự bấm hộ\" — CarYT sẽ tự bấm bước 2 giúp anh sau khi mở Open Headunit."
+        else
+            "\n\nMuốn CarYT TỰ BẤM giúp bước 2? Bấm nút \"⚡ Bật tự kết nối\" bên dưới (cấp quyền 1 lần)."
         AlertDialog.Builder(this)
             .setTitle("🍏 Apple CarPlay qua Open Headunit")
             .setMessage(
@@ -426,9 +455,20 @@ class MainActivity : AppCompatActivity() {
                     "CarPlay sẽ tự kết nối tiếp qua Wi-Fi, không cần dây.\n\n" +
                     "Lưu ý: Open Headunit còn có mục \"CarPlay gốc qua USB (thử nghiệm)\" bắt tự nhập chứng chỉ/khoá " +
                     "để giả danh tính Apple — đây là cách lách qua xác thực phần cứng (chip MFi) của Apple, " +
-                    "CarYT sẽ KHÔNG hướng dẫn dùng mục này."
+                    "CarYT sẽ KHÔNG hướng dẫn dùng mục này." +
+                    autoLine
             )
-            .setPositiveButton("↗ Mở Open Headunit") { _, _ -> launchOpenHeadunit() }
+            .setPositiveButton("↗ Mở Open Headunit") { _, _ ->
+                if (serviceOn) {
+                    AutoConnectAccessibilityService.setPendingAction(
+                        this, AutoConnectAccessibilityService.ACTION_CARPLAY_WIRELESS
+                    )
+                }
+                launchOpenHeadunit()
+            }
+            .setNeutralButton(if (serviceOn) "✓ Đã bật tự kết nối" else "⚡ Bật tự kết nối") { _, _ ->
+                if (!serviceOn) openAccessibilitySettings()
+            }
             .setNegativeButton("Đóng", null)
             .show()
     }

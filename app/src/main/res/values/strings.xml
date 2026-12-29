@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CarYT</string>
+    <string name="auto_connect_service_description">Tự bấm giúp nút \"Kết nối qua WiFi/USB\" hoặc \"Bắt đầu CarPlay không dây\" bên trong Open Headunit sau khi CarYT mở app đó, để anh không phải tự bấm tay. Chỉ hoạt động với app Open Headunit, không đọc nội dung app nào khác.</string>
 </resources>
