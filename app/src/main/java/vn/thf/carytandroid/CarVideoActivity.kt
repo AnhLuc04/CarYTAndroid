@@ -279,7 +279,6 @@ class CarVideoActivity : AppCompatActivity() {
         } else {
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, weight)
         }
-    }
 
     /** Tải lại app đang chọn cho từng khung. YouTube link thường → embed tự phát toàn khung. Còn lại → mở thẳng trang. */
     private fun reloadAll() {
