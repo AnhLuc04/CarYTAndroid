@@ -33,12 +33,13 @@
         android:layout_height="wrap_content"
         android:text="+ Thêm app khác" />
 
-    <ListView
-        android:id="@+id/videoList"
+    <GridLayout
+        android:id="@+id/appGrid"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="120dp"
-        android:layout_marginTop="8dp" />
+        android:columnCount="2"
+        android:layout_marginTop="4dp"
+        android:useDefaultMargins="true" />
 
     <TextView
         android:layout_width="match_parent"

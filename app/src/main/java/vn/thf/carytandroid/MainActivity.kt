@@ -9,10 +9,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
-import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -35,7 +33,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private lateinit var statusLabel: TextView
-    private lateinit var videoList: ListView
+    private lateinit var appGrid: android.widget.GridLayout
     private lateinit var splitRatioButton: Button
     private lateinit var splitOrientationButton: Button
     private var apps: List<AppLinkItem> = emptyList()
@@ -45,7 +43,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         statusLabel = findViewById(R.id.statusLabel)
-        videoList = findViewById(R.id.videoList)
+        appGrid = findViewById(R.id.appGrid)
         splitRatioButton = findViewById(R.id.splitRatioButton)
         splitOrientationButton = findViewById(R.id.splitOrientationButton)
 
@@ -66,20 +64,6 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.carPlayTile).setOnClickListener { showCarPlayInfo() }
         findViewById<Button>(R.id.wifiTile).setOnClickListener { toggleWirelessCast() }
         findViewById<Button>(R.id.bluetoothTile).setOnClickListener { pickCarBluetoothDevice() }
-
-        videoList.setOnItemClickListener { _, _, position, _ ->
-            VideoStore.setCurrentIndex(this, position)
-            Toast.makeText(this, "Khung trái: ${apps[position].title}", Toast.LENGTH_SHORT).show()
-            reload()
-        }
-
-        videoList.setOnItemLongClickListener { _, _, position, _ ->
-            val mutable = apps.toMutableList()
-            mutable.removeAt(position)
-            VideoStore.save(this, mutable)
-            reload()
-            true
-        }
 
         checkForUpdate()
     }
@@ -422,14 +406,50 @@ class MainActivity : AppCompatActivity() {
             if (vertical) "↕️ Hướng chia: Dọc (trên/dưới) — bấm để đổi sang ngang (trái/phải)"
             else "↔️ Hướng chia: Ngang (trái/phải) — bấm để đổi sang dọc (trên/dưới)"
         val current2 = if (split) VideoStore.currentIndex2(this) else -1
-        val labels = apps.mapIndexed { i, v ->
-            when {
-                i == current && i == current2 -> "✓trái+phải ${v.title}"
-                i == current -> if (split) "✓trái ${v.title}" else "✓ ${v.title}"
-                i == current2 -> "✓phải ${v.title}"
-                else -> v.title
+        buildAppGrid(current, current2, split)
+    }
+
+    /**
+     * v0.14: thay danh sách dạng chữ (ListView) bằng LƯỚI Ô VUÔNG — mỗi
+     * app (YouTube, Sảnh game, Maps...) là 1 ô ngang hàng nhau, giống kiểu
+     * thư viện app của xe và giống lưới "Kết nối" bên dưới, cho đồng bộ
+     * và dễ nhìn hơn danh sách chữ cũ.
+     */
+    private fun buildAppGrid(current: Int, current2: Int, split: Boolean) {
+        appGrid.removeAllViews()
+        apps.forEachIndexed { i, v ->
+            val mark = when {
+                i == current && i == current2 -> "✓ trái+phải"
+                i == current -> if (split) "✓ trái" else "✓ đang chọn"
+                i == current2 -> "✓ phải"
+                else -> ""
             }
+            val density = resources.displayMetrics.density
+            val tile = Button(this).apply {
+                text = if (mark.isEmpty()) v.title else "${v.title}\n$mark"
+                isAllCaps = false
+                minHeight = (64 * density).toInt()
+                setOnClickListener {
+                    VideoStore.setCurrentIndex(this@MainActivity, i)
+                    Toast.makeText(this@MainActivity, "Đã chọn: ${v.title}", Toast.LENGTH_SHORT).show()
+                    reload()
+                }
+                setOnLongClickListener {
+                    val mutable = apps.toMutableList()
+                    mutable.removeAt(i)
+                    VideoStore.save(this@MainActivity, mutable)
+                    reload()
+                    true
+                }
+            }
+            val params = android.widget.GridLayout.LayoutParams().apply {
+                width = 0
+                height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                columnSpec = android.widget.GridLayout.spec(i % 2, 1f)
+                rowSpec = android.widget.GridLayout.spec(i / 2)
+                setMargins(8, 8, 8, 8)
+            }
+            appGrid.addView(tile, params)
         }
-        videoList.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, labels)
     }
 }
