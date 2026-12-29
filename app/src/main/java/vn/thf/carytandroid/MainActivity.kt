@@ -346,10 +346,46 @@ class MainActivity : AppCompatActivity() {
                     "1. Cắm cáp USB (dây gốc, chất lượng tốt) từ điện thoại Android vào xe.\n" +
                     "2. Màn hình xe tự hiện giao diện Android Auto.\n" +
                     "3. Mở app CarYT từ MÀN HÌNH XE (trong danh sách app của Android Auto), không phải mở từ điện thoại.\n\n" +
-                    "Nếu cắm dây mà xe không nhận gì cả → xe không hỗ trợ Android Auto thật, dùng ô 📡 Wi-Fi hoặc 🔵 Bluetooth bên dưới thay thế."
+                    "Nếu cắm dây mà xe không nhận gì cả → xe không hỗ trợ Android Auto thật.\n\n" +
+                    "Đã cài Open Headunit? Bấm nút dưới để mở thẳng màn hình kết nối Android Auto của nó " +
+                    "(vẫn cần tự chọn Wi-Fi hay Bluetooth trong Open Headunit — CarYT không chỉnh được bên trong app đó)."
             )
-            .setPositiveButton("Đã hiểu", null)
+            .setPositiveButton("↗ Mở Open Headunit (Android Auto)") { _, _ ->
+                launchOpenHeadunit("com.andrerinas.openheadunit.aap.AapProjectionActivity")
+            }
+            .setNegativeButton("Đóng", null)
             .show()
+    }
+
+    /**
+     * v0.15: mở thẳng Open Headunit (package com.andrerinas.headunitrevived)
+     * từ CarYT thay vì bắt tìm icon trong danh sách app của xe.
+     * - Android Auto: AapProjectionActivity có android:exported="true" nên
+     *   gọi thẳng được bằng ComponentName, vào thẳng màn hình kết nối AA.
+     * - CarPlay (CarPlayBoxActivity/CarPlayNativeActivity) khai báo
+     *   exported="false" trong Open Headunit → app khác (kể cả CarYT)
+     *   KHÔNG được phép mở thẳng màn hình đó, nên chỉ mở được màn hình
+     *   chính (MainActivity) rồi người dùng tự bấm vào mục CarPlay.
+     * Cả 2 trường hợp: việc chọn Wi-Fi hay Bluetooth vẫn nằm BÊN TRONG
+     * Open Headunit, không có cách nào CarYT truyền sẵn lựa chọn đó vào
+     * (Open Headunit không công bố tham số/intent-extra nào cho việc này).
+     */
+    private fun launchOpenHeadunit(preferredActivity: String? = null) {
+        val pkg = "com.andrerinas.headunitrevived"
+        if (preferredActivity != null) {
+            try {
+                startActivity(Intent().setClassName(pkg, preferredActivity))
+                return
+            } catch (e: Exception) {
+                // Không mở được màn hình riêng (chưa cài, hoặc bị chặn) — thử mở app chính bên dưới.
+            }
+        }
+        val launchIntent = packageManager.getLaunchIntentForPackage(pkg)
+        if (launchIntent != null) {
+            startActivity(launchIntent)
+        } else {
+            Toast.makeText(this, "Chưa cài Open Headunit trên máy này.", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun showCarPlayInfo() {
@@ -359,9 +395,13 @@ class MainActivity : AppCompatActivity() {
                 "CarYT là app Android, cài trên điện thoại Android — không chạy được trên iPhone nên " +
                     "không thể tự đưa CarYT lên CarPlay (CarPlay là giao thức riêng của Apple, chỉ nhận app từ iPhone).\n\n" +
                     "Nếu xe có CarPlay thật và anh dùng iPhone: cắm dây/kết nối Wi-Fi với xe như bình thường, " +
-                    "CarPlay sẽ tự hiện — đây là tính năng có sẵn của iPhone/xe, không liên quan tới CarYT."
+                    "CarPlay sẽ tự hiện — đây là tính năng có sẵn của iPhone/xe, không liên quan tới CarYT.\n\n" +
+                    "Đã cài Open Headunit (giả lập CarPlay)? Bấm nút dưới để mở app đó — nhưng phải tự bấm " +
+                    "vào mục CarPlay + chọn Wi-Fi/Bluetooth NGAY TRONG Open Headunit, CarYT không mở thẳng vào đó được " +
+                    "(màn hình CarPlay của Open Headunit không cho app khác gọi thẳng vào)."
             )
-            .setPositiveButton("Đã hiểu", null)
+            .setPositiveButton("↗ Mở Open Headunit") { _, _ -> launchOpenHeadunit() }
+            .setNegativeButton("Đóng", null)
             .show()
     }
 
