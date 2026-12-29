@@ -59,6 +59,7 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, CarVideoActivity::class.java))
         }
         findViewById<Button>(R.id.overlayPermissionButton).setOnClickListener { requestOverlayPermission() }
+        findViewById<Button>(R.id.deviceIdButton).setOnClickListener { showDeviceIdDialog() }
 
         // Lưới "Kết nối" — 4 ô kiểu app-library giống ảnh anh gửi.
         findViewById<Button>(R.id.androidAutoTile).setOnClickListener { showRealAutoInstructions() }
@@ -67,6 +68,51 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.bluetoothTile).setOnClickListener { pickCarBluetoothDevice() }
 
         checkForUpdate()
+        checkActivation()
+    }
+
+    /**
+     * v0.19: kiểm tra "kích hoạt từ xa". Dùng ngay kết quả đã lưu trong máy
+     * để quyết định khoá/mở tức thì (không cần chờ mạng), rồi mới kiểm tra
+     * lại qua mạng ở nền để cập nhật cho lần mở sau.
+     */
+    private fun checkActivation() {
+        if (!ActivationGate.isAllowedCached(this)) {
+            showActivationLockedDialog()
+        }
+        ActivationGate.refreshAsync(this) { allowed ->
+            runOnUiThread {
+                if (!allowed) showActivationLockedDialog()
+            }
+        }
+    }
+
+    private fun showActivationLockedDialog() {
+        if (isFinishing) return
+        AlertDialog.Builder(this)
+            .setTitle("Thiết bị chưa được kích hoạt")
+            .setMessage(
+                "Máy này chưa được cho phép dùng CarYT.\n\nMã thiết bị: ${ActivationGate.deviceId(this)}\n\n" +
+                    "Gửi mã này cho quản trị để được kích hoạt."
+            )
+            .setCancelable(false)
+            .setPositiveButton("Đã hiểu", null)
+            .show()
+    }
+
+    private fun showDeviceIdDialog() {
+        val id = ActivationGate.deviceId(this)
+        val status = if (ActivationGate.isAllowedCached(this)) "Đã kích hoạt" else "CHƯA kích hoạt"
+        AlertDialog.Builder(this)
+            .setTitle("Mã thiết bị")
+            .setMessage("$id\n\nTrạng thái: $status")
+            .setPositiveButton("Sao chép") { _, _ ->
+                val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("Mã thiết bị CarYT", id))
+                Toast.makeText(this, "Đã sao chép mã thiết bị.", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Đóng", null)
+            .show()
     }
 
     /**

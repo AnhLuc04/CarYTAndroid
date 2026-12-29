@@ -158,6 +158,13 @@
         android:layout_marginTop="8dp"
         android:text="⚠️ Cấp quyền hiển thị trên ứng dụng khác (bắt buộc cho ô Bluetooth)" />
 
+    <Button
+        android:id="@+id/deviceIdButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="🔒 Mã thiết bị / Trạng thái kích hoạt" />
+
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

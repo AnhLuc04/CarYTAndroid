@@ -72,6 +72,7 @@ class CarVideoActivity : AppCompatActivity() {
     private var webViewRight: WebView? = null
     private lateinit var gestureDetector: GestureDetector
     private lateinit var switchButton: Button
+    private var locked = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -81,6 +82,14 @@ class CarVideoActivity : AppCompatActivity() {
             WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
         )
         hideSystemBars()
+
+        // v0.19: máy chưa được "kích hoạt từ xa" thì không cho xem video trên màn hình xe.
+        ActivationGate.refreshAsync(this)
+        if (!ActivationGate.isAllowedCached(this)) {
+            locked = true
+            showActivationLockedScreen()
+            return
+        }
 
         root = FrameLayout(this)
 
@@ -132,6 +141,29 @@ class CarVideoActivity : AppCompatActivity() {
         })
 
         rebuildLayout()
+    }
+
+    /** v0.19: màn hình khoá khi thiết bị chưa được kích hoạt — hiện Mã thiết bị để báo quản trị. */
+    private fun showActivationLockedScreen() {
+        val id = ActivationGate.deviceId(this)
+        val text = android.widget.TextView(this).apply {
+            text = "Thiết bị chưa được kích hoạt\n\nMã thiết bị: $id"
+            setTextColor(Color.WHITE)
+            textSize = 20f
+            gravity = Gravity.CENTER
+            setPadding(48, 48, 48, 48)
+        }
+        val lockRoot = FrameLayout(this).apply {
+            setBackgroundColor(Color.BLACK)
+            addView(
+                text,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                ).apply { gravity = Gravity.CENTER }
+            )
+        }
+        setContentView(lockRoot)
     }
 
     /**
@@ -225,17 +257,25 @@ class CarVideoActivity : AppCompatActivity() {
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
         settings.mediaPlaybackRequiresUserGesture = false
-        settings.userAgentString = settings.userAgentString + " CarYT/0.18"
+        settings.userAgentString = settings.userAgentString + " CarYT/0.19"
         webViewClient = WebViewClient()
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (locked) return super.onTouchEvent(event)
         gestureDetector.onTouchEvent(event)
         return super.onTouchEvent(event)
     }
 
     override fun onResume() {
         super.onResume()
+        if (locked) {
+            // Thử kiểm tra lại — nếu vừa được kích hoạt thì mở lại màn hình bình thường.
+            if (ActivationGate.isAllowedCached(this)) {
+                recreate()
+            }
+            return
+        }
         hideSystemBars()
         rebuildLayout()
     }
