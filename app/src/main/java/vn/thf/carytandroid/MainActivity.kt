@@ -11,7 +11,6 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.ArrayAdapter
 import android.widget.Button
-import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ListView
 import android.widget.TextView
@@ -38,7 +37,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var statusLabel: TextView
     private lateinit var linkInput: EditText
     private lateinit var videoList: ListView
-    private lateinit var splitCheckBox: CheckBox
+    private lateinit var splitRatioButton: Button
     private var apps: List<AppLinkItem> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,12 +47,13 @@ class MainActivity : AppCompatActivity() {
         statusLabel = findViewById(R.id.statusLabel)
         linkInput = findViewById(R.id.linkInput)
         videoList = findViewById(R.id.videoList)
-        splitCheckBox = findViewById(R.id.splitCheckBox)
+        splitRatioButton = findViewById(R.id.splitRatioButton)
 
         findViewById<Button>(R.id.addButton).setOnClickListener { addCustomLink() }
         findViewById<Button>(R.id.presetButton).setOnClickListener { showPresetPicker() }
         findViewById<Button>(R.id.addAllPresetButton).setOnClickListener { addAllPresets() }
         findViewById<Button>(R.id.splitRightButton).setOnClickListener { showRightPicker() }
+        splitRatioButton.setOnClickListener { showSplitRatioPicker() }
         findViewById<Button>(R.id.connectionButton).setOnClickListener { showConnectionPicker() }
         findViewById<Button>(R.id.projectButton).setOnClickListener {
             startActivity(Intent(this, CarVideoActivity::class.java))
@@ -61,11 +61,6 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.bluetoothButton).setOnClickListener { pickCarBluetoothDevice() }
         findViewById<Button>(R.id.overlayPermissionButton).setOnClickListener { requestOverlayPermission() }
         findViewById<Button>(R.id.wirelessCastButton).setOnClickListener { toggleWirelessCast() }
-
-        splitCheckBox.setOnCheckedChangeListener { _, checked ->
-            VideoStore.setSplitMode(this, checked)
-            reload()
-        }
 
         videoList.setOnItemClickListener { _, _, position, _ ->
             VideoStore.setCurrentIndex(this, position)
@@ -137,8 +132,23 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        splitCheckBox.isChecked = VideoStore.isSplitMode(this)
         reload()
+    }
+
+    /** Chọn tỉ lệ chia màn hình xe (tắt / 1:1 / 1:2 / 2:1 / 1:3 / 3:1). */
+    private fun showSplitRatioPicker() {
+        val ratios = VideoStore.SPLIT_RATIOS
+        val labels = ratios.map { if (it == "OFF") "Tắt (1 app toàn màn hình)" else "Chia tỉ lệ $it" }.toTypedArray()
+        val current = ratios.indexOf(VideoStore.splitRatio(this)).let { if (it < 0) 0 else it }
+        AlertDialog.Builder(this)
+            .setTitle("Tỉ lệ chia màn hình xe")
+            .setSingleChoiceItems(labels, current) { dialog, which ->
+                VideoStore.setSplitRatio(this, ratios[which])
+                reload()
+                dialog.dismiss()
+            }
+            .setNegativeButton("Đóng", null)
+            .show()
     }
 
     /**
@@ -381,7 +391,10 @@ class MainActivity : AppCompatActivity() {
     private fun reload() {
         apps = VideoStore.load(this)
         val current = VideoStore.currentIndex(this)
-        val split = VideoStore.isSplitMode(this)
+        val ratio = VideoStore.splitRatio(this)
+        val split = ratio != "OFF"
+        splitRatioButton.text =
+            if (split) "🖥 Tỉ lệ chia màn hình: $ratio (bấm để đổi)" else "🖥 Chia màn hình: Tắt (bấm để chọn tỉ lệ)"
         val current2 = if (split) VideoStore.currentIndex2(this) else -1
         val labels = apps.mapIndexed { i, v ->
             when {

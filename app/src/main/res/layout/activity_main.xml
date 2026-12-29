@@ -86,11 +86,11 @@
         android:paddingTop="8dp"
         android:paddingBottom="4dp" />
 
-    <CheckBox
-        android:id="@+id/splitCheckBox"
+    <Button
+        android:id="@+id/splitRatioButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Chia đôi màn hình xe (xem 2 app cùng lúc)" />
+        android:text="🖥 Chia màn hình: Tắt (bấm để chọn tỉ lệ)" />
 
     <Button
         android:id="@+id/splitRightButton"

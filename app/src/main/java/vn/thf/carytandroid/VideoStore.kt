@@ -19,7 +19,11 @@ object VideoStore {
     private const val KEY_CURRENT = "current_index"
     private const val KEY_CURRENT2 = "current_index2"
     private const val KEY_SPLIT = "split_mode"
+    private const val KEY_SPLIT_RATIO = "split_ratio"
     private const val KEY_BT_DEVICE = "bt_device_name"
+
+    /** Các tỉ lệ chia màn hình hỗ trợ sẵn (trái:phải). "OFF" = không chia, xem 1 app toàn màn hình. */
+    val SPLIT_RATIOS = listOf("OFF", "1:1", "1:2", "2:1", "1:3", "3:1")
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -68,11 +72,33 @@ object VideoStore {
     }
 
     /** Bật/tắt chia đôi màn hình xe (xem 2 app cùng lúc, trái/phải). */
-    fun isSplitMode(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_SPLIT, false)
+    fun isSplitMode(context: Context): Boolean = splitRatio(context) != "OFF"
 
     fun setSplitMode(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(KEY_SPLIT, enabled).apply()
+        // Giữ tương thích ngược: bật = tỉ lệ 1:1 (nếu chưa từng chọn tỉ lệ khác), tắt = OFF.
+        if (!enabled) {
+            setSplitRatio(context, "OFF")
+        } else if (splitRatio(context) == "OFF") {
+            setSplitRatio(context, "1:1")
+        }
+    }
+
+    /** Tỉ lệ chia màn hình hiện tại: "OFF" (không chia) hoặc "trái:phải" vd "1:2". */
+    fun splitRatio(context: Context): String =
+        prefs(context).getString(KEY_SPLIT_RATIO, "OFF") ?: "OFF"
+
+    fun setSplitRatio(context: Context, ratio: String) {
+        prefs(context).edit().putString(KEY_SPLIT_RATIO, ratio).apply()
+        // Giữ cờ cũ đồng bộ, phòng khi có chỗ khác còn đọc KEY_SPLIT trực tiếp.
+        prefs(context).edit().putBoolean(KEY_SPLIT, ratio != "OFF").apply()
+    }
+
+    /** Chuyển "1:2" -> Pair(1f, 2f) để dùng làm layout_weight 2 khung trái/phải. */
+    fun splitWeights(ratio: String): Pair<Float, Float> {
+        val parts = ratio.split(":")
+        val l = parts.getOrNull(0)?.toFloatOrNull() ?: 1f
+        val r = parts.getOrNull(1)?.toFloatOrNull() ?: 1f
+        return l to r
     }
 
     /** Tên thiết bị Bluetooth của xe — khi điện thoại kết nối đúng tên này sẽ tự mở trình chiếu. */

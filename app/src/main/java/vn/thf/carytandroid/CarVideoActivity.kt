@@ -17,6 +17,7 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -47,19 +48,21 @@ import androidx.core.view.WindowInsetsControllerCompat
  *  (system gesture navigation) của một số máy nuốt mất thao tác chạm. Đã
  *  dời nút lên góc trên, tăng lề, tăng vùng chạm, và loại trừ vùng nút ra
  *  khỏi cử chỉ hệ thống (systemGestureExclusionRects, Android 10+).
- * v0.9: sửa lỗi "header"/thanh hệ thống của màn hình xe đè lên nội dung
- *  đang xem (xảy ra cả ở chế độ 1 khung lẫn chia đôi). Cách ẩn fullscreen
- *  cũ (systemUiVisibility) đã lỗi thời và không chắc ẩn được thanh hệ
- *  thống tuỳ biến riêng của một số màn hình xe — đổi sang API mới
- *  (WindowInsetsControllerCompat, cách Google khuyến nghị từ Android 11)
- *  để yêu cầu ẩn toàn bộ thanh hệ thống (status/navigation) một cách
- *  triệt để hơn. Nếu xe có thanh "header" riêng do chính hãng xe vẽ đè
- *  lên trên mọi app (không phải thanh hệ thống Android chuẩn), đây là
- *  giới hạn phần cứng/firmware của xe mà app không thể gỡ được — cần thử
- *  trên xe thật để biết chắc bản này có hết đè hay không.
+ * v0.9: sửa lỗi "header" của màn hình xe đè lên nội dung đang xem.
+ *  ĐÃ XÁC NHẬN trên xe thật: Open Headunit (app khác, code khác) cũng bị
+ *  đè y hệt → thanh đó do chính firmware xe vẽ đè lên MỌI app ở tầng hệ
+ *  thống, không phải thanh trạng thái Android chuẩn, nên KHÔNG app nào
+ *  (kể cả app này) có thể ẨN nó đi được. Vì vậy đổi hướng: không cố ẩn
+ *  nữa, mà tự CO nội dung lại đúng bằng khoảng trống còn lại quanh thanh
+ *  đó (window insets), để video/web luôn nằm trong vùng xem được, không
+ *  bị cắt mất 1 phần — xem adaptToSystemBarInsets(). Vẫn giữ lệnh ẩn
+ *  thanh hệ thống Android chuẩn (status/navigation bar) cho các màn hình
+ *  xe khác không có thanh riêng kiểu này.
+ *  Thêm: chia màn hình nhiều tỉ lệ (1:1, 1:2, 2:1, 1:3, 3:1), không chỉ
+ *  50/50 như trước — giữ nút "⋮ App" để chuyển vòng qua các tỉ lệ.
  *
  * CHƯA kiểm tra trên xe thật. Nếu màn hình xe không hiện app, hoặc hiện
- * nhưng đứng hình, hoặc header vẫn đè sau bản này, báo lại để chỉnh.
+ * nhưng đứng hình, báo lại để chỉnh.
  */
 class CarVideoActivity : AppCompatActivity() {
 
@@ -108,9 +111,7 @@ class CarVideoActivity : AppCompatActivity() {
             setPadding(paddingH, paddingV, paddingH, paddingV)
             setOnClickListener { showSwitcherDialog() }
             setOnLongClickListener {
-                val newVal = !VideoStore.isSplitMode(this@CarVideoActivity)
-                VideoStore.setSplitMode(this@CarVideoActivity, newVal)
-                rebuildLayout()
+                cycleSplitRatio()
                 true
             }
         }
@@ -119,6 +120,7 @@ class CarVideoActivity : AppCompatActivity() {
         ).apply { gravity = Gravity.TOP or Gravity.END; setMargins(0, marginPx, marginPx, 0) }
         root.addView(switchButton, btnParams)
         excludeSwitchButtonFromSystemGestures()
+        adaptToSystemBarInsets()
 
         setContentView(root)
 
@@ -186,11 +188,44 @@ class CarVideoActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * v0.9: thay vì CỐ ẨN thanh header của xe (nhiều màn hình xe vẽ thanh
+     * đó đè lên MỌI app ở tầng firmware — không app nào, kể cả Open
+     * Headunit, gỡ được), chuyển sang hướng THỰC TẾ hơn: hỏi hệ thống còn
+     * chừa lại bao nhiêu khoảng trống (insets) quanh thanh đó, rồi CO nội
+     * dung (đệm padding) lại đúng bằng khoảng đó — để video/web luôn nằm
+     * trọn trong phần màn hình KHÔNG bị che, thay vì bị cắt mất một phần.
+     * Nếu xe không có thanh che gì cả thì insets = 0, coi như không đổi.
+     */
+    private fun adaptToSystemBarInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+    }
+
+    /** Giữ nút ⋮ App: chạm = đổi app, giữ = chuyển vòng qua các tỉ lệ chia màn (tắt → 1:1 → 1:2 → 2:1 → 1:3 → 3:1 → tắt). */
+    private fun cycleSplitRatio() {
+        val current = VideoStore.splitRatio(this)
+        val idx = VideoStore.SPLIT_RATIOS.indexOf(current).let { if (it < 0) 0 else it }
+        val next = VideoStore.SPLIT_RATIOS[(idx + 1) % VideoStore.SPLIT_RATIOS.size]
+        VideoStore.setSplitRatio(this, next)
+        rebuildLayout()
+        android.widget.Toast.makeText(
+            this,
+            if (next == "OFF") "Tắt chia màn hình" else "Chia màn hình tỉ lệ $next",
+            android.widget.Toast.LENGTH_SHORT
+        ).show()
+    }
+
     private fun makeWebView(): WebView = WebView(this).apply {
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
         settings.mediaPlaybackRequiresUserGesture = false
-        settings.userAgentString = settings.userAgentString + " CarYT/0.9"
+        settings.userAgentString = settings.userAgentString + " CarYT/0.10"
         webViewClient = WebViewClient()
     }
 
@@ -205,9 +240,10 @@ class CarVideoActivity : AppCompatActivity() {
         rebuildLayout()
     }
 
-    /** Dựng lại layout 1 khung hoặc 2 khung tuỳ cài đặt chia đôi màn hình, rồi tải app tương ứng. */
+    /** Dựng lại layout 1 khung hoặc 2 khung theo tỉ lệ đã chọn (1:1, 1:2, 2:1, 1:3, 3:1...), rồi tải app tương ứng. */
     private fun rebuildLayout() {
-        val split = VideoStore.isSplitMode(this)
+        val ratio = VideoStore.splitRatio(this)
+        val split = ratio != "OFF"
         if (split && webViewRight == null) {
             webViewRight = makeWebView()
             splitContainer.addView(
@@ -217,6 +253,14 @@ class CarVideoActivity : AppCompatActivity() {
         } else if (!split && webViewRight != null) {
             splitContainer.removeView(webViewRight)
             webViewRight = null
+        }
+        if (split) {
+            val (wl, wr) = VideoStore.splitWeights(ratio)
+            (webViewLeft.layoutParams as LinearLayout.LayoutParams).weight = wl
+            (webViewRight?.layoutParams as? LinearLayout.LayoutParams)?.weight = wr
+            splitContainer.requestLayout()
+        } else {
+            (webViewLeft.layoutParams as LinearLayout.LayoutParams).weight = 1f
         }
         reloadAll()
     }
